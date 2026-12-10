@@ -1,5 +1,6 @@
 /// 帖子卡片、骨架屏、空态、错误态
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'glass.dart';
@@ -26,6 +27,10 @@ class PostCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassCard(
       onTap: onTap,
+      onLongPress: () {
+        Clipboard.setData(ClipboardData(
+            text: 'https://www.tianshucyj.top:8443/#/post/${post.id}'));
+      },
       child: Padding(
           padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           child: Column(
