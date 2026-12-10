@@ -1,6 +1,7 @@
 /// 应用入口：会话恢复、主题、全局背景、启动页
 import 'package:flutter/material.dart';
 import 'core/session.dart';
+import 'core/api.dart';
 import 'core/theme.dart';
 import 'pages/login_page.dart';
 import 'pages/root_page.dart';
@@ -52,6 +53,23 @@ class _Boot extends StatefulWidget {
 
 class _BootState extends State<_Boot> {
   bool _splash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // 开屏期间预热数据，减少进入首页后的等待
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch());
+  }
+
+  Future<void> _prefetch() async {
+    if (!widget.session.loggedIn) return;
+    try {
+      await Future.wait([
+        ApiClient.get('/api/posts'),
+        ApiClient.get('/api/convs'),
+      ]);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
