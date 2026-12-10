@@ -253,8 +253,8 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     subtitle: Text('自动压缩图片、限制视频时长',
                         style: TextStyle(fontSize: 11.5,
                             color: Colors.black.withOpacity(0.35))),
-                    value: session.dark ? true : true,
-                    onChanged: (v) {},
+                    value: session.saveData,
+                    onChanged: (_) => session.toggleSaveData(),
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
