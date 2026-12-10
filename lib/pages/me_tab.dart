@@ -266,6 +266,46 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                   ),
                   ListTile(
                     dense: true,
+                    leading: const Icon(Icons.admin_panel_settings_outlined,
+                        size: 19),
+                    title: const Text('管理端',
+                        style: TextStyle(fontSize: 13.5)),
+                    subtitle: Text('输入管理密钥后自动绑定管理员身份',
+                        style: TextStyle(fontSize: 11,
+                            color: Colors.black45)),
+                    trailing: const Icon(Icons.chevron_right, size: 16),
+                    onTap: () {
+                      final ctrl = TextEditingController();
+                      showDialog<bool>(
+                        context: context,
+                        builder: (d) => AlertDialog(
+                          title: const Text('管理密钥'),
+                          content: TextField(
+                            controller: ctrl,
+                            obscureText: true,
+                            decoration: const InputDecoration(
+                                hintText: '输入管理密钥'),
+                          ),
+                          actions: [
+                            TextButton(
+                                onPressed: () => Navigator.pop(d, false),
+                                child: const Text('取消')),
+                            FilledButton(
+                                onPressed: () => Navigator.pop(d, true),
+                                child: const Text('进入')),
+                          ],
+                        ),
+                      ).then((ok) {
+                        if (ok == true) {
+                          Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) =>
+                                  AdminPage(adminKey: ctrl.text.trim())));
+                        }
+                      });
+                    },
+                  ),
+                  ListTile(
+                    dense: true,
                     leading: const Icon(Icons.menu_rounded, size: 19),
                     title: const Text('更多功能',
                         style: TextStyle(fontSize: 13.5)),
