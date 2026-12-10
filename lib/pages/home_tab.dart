@@ -21,6 +21,7 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   List<Post> _posts = const [];
+  static List<Post> _cache = const [];
   bool _loading = true;
   String? _err;
 
@@ -31,7 +32,12 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _err = null; });
+    // 有缓存就先秒开，再后台刷新
+    if (_posts.isEmpty && _cache.isNotEmpty) {
+      setState(() { _posts = _cache; _loading = false; });
+    } else {
+      setState(() { _loading = true; _err = null; });
+    }
     try {
       final me = SessionScope.of(context).name ?? '';
       final raw = await ApiClient.get(_cat == '关注' && me.isNotEmpty
@@ -46,6 +52,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         list = List<Post>.from(list)
           ..sort((a, b) => b.replies.compareTo(a.replies));
       }
+      _cache = list;
       setState(() { _posts = list; _loading = false; });
     } on ApiException catch (e) {
       setState(() { _err = e.message; _loading = false; });
