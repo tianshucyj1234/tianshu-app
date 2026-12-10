@@ -34,11 +34,12 @@ class Post {
   final String author;
   final int replies;
   final int? ts;
+  final bool pinned;
 
   Post({
     required this.id, required this.board, required this.title,
     required this.body, required this.author,
-    this.replies = 0, this.ts,
+    this.replies = 0, this.ts, this.pinned = false,
   });
 
   factory Post.fromJson(Map j) => Post(
@@ -49,6 +50,7 @@ class Post {
     author: '${j['author'] ?? ''}',
     replies: (j['replies'] is num) ? (j['replies'] as num).toInt() : 0,
     ts: (j['ts'] is num) ? (j['ts'] as num).toInt() : null,
+    pinned: j['pinned'] == 1 || j['pinned'] == true,
   );
 
   static List<Post> listFrom(dynamic raw) {
@@ -68,6 +70,7 @@ class Reply {
     author: '${j['author'] ?? '?'}',
     body: '${j['body'] ?? ''}',
     ts: (j['ts'] is num) ? (j['ts'] as num).toInt() : null,
+    pinned: j['pinned'] == 1 || j['pinned'] == true,
   );
 
   static List<Reply> listFrom(dynamic raw) {
