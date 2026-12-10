@@ -5,6 +5,18 @@ import '../core/theme.dart';
 import 'glass.dart';
 
 /// 帖子卡片：左侧强调条 + 克制留白（参考掘金/Coze 的阅读节奏）
+String? _firstImage(String body) {
+  for (final line in body.split('\n')) {
+    final t = line.trim().toLowerCase();
+    if (t.startsWith('http') &&
+        (t.endsWith('.png') || t.endsWith('.jpg') ||
+         t.endsWith('.jpeg') || t.endsWith('.gif') || t.endsWith('.webp'))) {
+      return line.trim();
+    }
+  }
+  return null;
+}
+
 class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onTap;
@@ -45,6 +57,16 @@ class PostCard extends StatelessWidget {
                     maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.5, height: 1.75,
                         color: Colors.black.withOpacity(0.52))),
+              ],
+              if (_firstImage(post.body) != null) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(_firstImage(post.body)!,
+                      height: 140, width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, st) => const SizedBox.shrink()),
+                ),
               ],
               const SizedBox(height: 14),
               Row(children: [
