@@ -37,7 +37,8 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Center(
+      body: Align(
+          alignment: const Alignment(0, 0.18),
           child: AnimatedBuilder(
             animation: _c,
             builder: (c, _) {
@@ -66,7 +67,7 @@ class _SplashPageState extends State<SplashPage>
                     ),
                   ),
                   Transform.translate(
-                    offset: Offset(0, 26 * (1 - titleIn)),
+                    offset: Offset(0, 44 * (1 - titleIn)),
                     child: Opacity(
                       opacity: titleIn,
                       child: const Text('天枢论坛', style: TextStyle(
