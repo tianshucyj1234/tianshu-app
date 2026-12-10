@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'boards_tab.dart';
 import 'home_tab.dart';
 import 'me_tab.dart';
+import '../widgets/glass.dart';
 import 'messages_tab.dart';
 
 class RootPage extends StatefulWidget {
@@ -20,7 +21,10 @@ class _RootPageState extends State<RootPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      backgroundColor: Colors.transparent,
+      body: MeshWavesBackground(
+        child: IndexedStack(index: _index, children: _pages),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
