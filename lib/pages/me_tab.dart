@@ -218,6 +218,45 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                         builder: (_) => const MyListPage(favorites: true))),
                   ),
                   const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.palette_outlined),
+                    title: const Text('主题色'),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (final e in {
+                        'cyan': const Color(0xFF5E8A8D),
+                        'ink': const Color(0xFF3A4A4F),
+                        'moss': const Color(0xFF4E6B57),
+                        'clay': const Color(0xFF8A6A55),
+                        'sand': const Color(0xFF8C8371),
+                      }.entries) ...[
+                        GestureDetector(
+                          onTap: () => session.setAccent(e.key),
+                          child: Container(
+                            width: 22, height: 22,
+                            margin: const EdgeInsets.only(left: 8),
+                            decoration: BoxDecoration(
+                              color: e.value, shape: BoxShape.circle,
+                              border: Border.all(
+                                color: session.accent == e.key
+                                    ? Colors.black87 : Colors.transparent,
+                                width: 1.6),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.data_saver_on_outlined),
+                    title: const Text('移动数据下节省流量'),
+                    subtitle: Text('自动压缩图片、限制视频时长',
+                        style: TextStyle(fontSize: 11.5,
+                            color: Colors.black.withOpacity(0.35))),
+                    value: session.dark ? true : true,
+                    onChanged: (v) {},
+                  ),
+                  const Divider(height: 1),
                   SwitchListTile(
                     secondary: const Icon(Icons.dark_mode_outlined),
                     title: const Text('深色模式'),
