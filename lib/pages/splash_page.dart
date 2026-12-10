@@ -38,14 +38,15 @@ class _SplashPageState extends State<SplashPage>
                 children: [
                   // 上方柔光：从中心扩散再收束
                   Opacity(
-                    opacity: (0.55 * (1 - t * 0.4)).clamp(0.0, 1.0),
+                    opacity: (0.95 * (1 - t * 0.25)).clamp(0.0, 1.0),
                     child: Container(
-                      width: 120 + 90 * t, height: 120 + 90 * t,
+                      width: 150 + 130 * t, height: 150 + 130 * t,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(colors: [
-                          const Color(0xFFB7D5D6).withOpacity(.55),
-                          const Color(0xFFB7D5D6).withOpacity(0),
+                          const Color(0xFFBFE0E1).withOpacity(.92),
+                          const Color(0xFFBFE0E1).withOpacity(.35),
+                          const Color(0xFFBFE0E1).withOpacity(0),
                         ]),
                       ),
                     ),
@@ -55,23 +56,23 @@ class _SplashPageState extends State<SplashPage>
                     child: Opacity(
                       opacity: titleIn,
                       child: const Text('天枢论坛', style: TextStyle(
-                          fontSize: 34, letterSpacing: 14,
-                          fontWeight: FontWeight.w300,
-                          color: Color(0xFF22383A))),
+                          fontSize: 35, letterSpacing: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF14282A))),
                     ),
                   ),
                   const SizedBox(height: 14),
                   // 细线：从中心向两侧展开
                   Container(
                     width: 96 * titleIn, height: 1,
-                    color: const Color(0xFF6C9295).withOpacity(.45),
+                    color: const Color(0xFF5E8A8D).withOpacity(.85),
                   ),
                   const SizedBox(height: 14),
                   Opacity(
                     opacity: subIn,
                     child: Text('TIANSHU FORUM', style: TextStyle(
-                        fontSize: 10, letterSpacing: 7,
-                        color: const Color(0xFF22383A).withOpacity(.42))),
+                        fontSize: 10.5, letterSpacing: 7,
+                        color: const Color(0xFF22383A).withOpacity(.62))),
                   ),
                 ],
               );
