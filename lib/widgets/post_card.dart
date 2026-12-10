@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'glass.dart';
 
 /// 帖子卡片：左侧强调条 + 克制留白（参考掘金/Coze 的阅读节奏）
 class PostCard extends StatelessWidget {
@@ -10,12 +11,10 @@ class PostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+    return GlassCard(
+      onTap: onTap,
+      child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -36,7 +35,7 @@ class PostCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1EDE3),
+                    color: const Color(0xFFDCEBEC),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(Board.nameOf(post.board),
@@ -56,7 +55,6 @@ class PostCard extends StatelessWidget {
               ]),
             ],
           ),
-        ),
       ),
     );
   }
