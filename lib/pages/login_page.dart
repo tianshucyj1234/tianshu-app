@@ -64,7 +64,7 @@ class _LoginPageState extends State<LoginPage> {
             )),
           ),
           SafeArea(
-          child: Center(
+            child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 26),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
