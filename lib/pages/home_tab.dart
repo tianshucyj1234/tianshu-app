@@ -214,7 +214,10 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
-              onTap: () => setState(() => _cat = t),
+              onTap: () => setState(() {
+                _cat = t;
+                _posts = _filter(_all.isEmpty ? _posts : _all);
+              }),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 6),
