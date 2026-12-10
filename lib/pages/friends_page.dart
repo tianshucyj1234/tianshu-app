@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
+import 'user_page.dart';
 
 class FriendsPage extends StatefulWidget {
   const FriendsPage({super.key});
@@ -47,10 +48,53 @@ class _FriendsPageState extends State<FriendsPage> {
     } catch (_) {}
   }
 
+  Future<void> _addDialog() async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('添加好友'),
+        content: TextField(
+          controller: c,
+          decoration: const InputDecoration(hintText: '输入对方用户名'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(d, true),
+              child: const Text('发送申请')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final name = c.text.trim();
+    if (name.isEmpty) return;
+    try {
+      await ApiClient.post('/api/friends/request', {'name': name});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('已向 $name 发送申请')));
+      _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('失败：${e.message}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('失败：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('好友'), actions: [
+        IconButton(
+          tooltip: '添加好友',
+          icon: const Icon(Icons.person_add_alt, size: 20),
+          onPressed: _addDialog,
+        ),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
       body: _loading
@@ -107,6 +151,8 @@ class _FriendsPageState extends State<FriendsPage> {
                           style: const TextStyle(fontSize: 13))),
                       title: Text(who),
                       trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => UserPage(name: who))),
                     ),
                   );
                 }),
