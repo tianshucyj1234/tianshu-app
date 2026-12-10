@@ -1,45 +1,47 @@
-/// 首页：大标题 + 卡片流
-import 'package:flutter/material.dart';
-import '../core/api.dart';
+/// 首页：大标题 + 搜索 + 分类 + 热议 + 卡片流（本地缓存优先）
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../core/session.dart';
+import '../core/api.dart';
 import '../core/models.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/compose_sheet.dart';
 import '../widgets/post_card.dart';
+import 'media_page.dart';
 import 'notices_page.dart';
 import 'post_page.dart';
-import 'search_page.dart';
 import 'root_page.dart';
-import 'media_page.dart';
+import 'search_page.dart';
 
-/// 首页：顶部大标题 + 搜索条 + 分组卡片流（参考 Coze 的留白与分组）
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
-  List<Post> _posts = const [];
-  static List<Post> _cache = const [];
+class _HomeTabState extends State<HomeTab>
+    with AutomaticKeepAliveClientMixin {
+  static const _diskKey = 'home_cache_v2';
+
   List<Post> _all = const [];
+  List<Post> _posts = const [];
+  List _hot = const [];
   bool _loading = true;
   String? _err;
+  String _cat = '全部';
 
   @override
   bool get wantKeepAlive => true;
 
-  static const _diskKey = 'home_cache';
-
   @override
   void initState() {
     super.initState();
-    _fromDisk();   // 先用上次的结果秒开
-    _load();       // 再后台刷新
+    _fromDisk();
+    _load();
   }
 
+  // ── 本地缓存：秒开 ──
   Future<void> _fromDisk() async {
     try {
       final sp = await SharedPreferences.getInstance();
@@ -49,8 +51,8 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
       if (arr is! List) return;
       final list = Post.listFrom(arr);
       if (!mounted || list.isEmpty) return;
-      _all = list;
       setState(() {
+        _all = list;
         _posts = _filter(list);
         _loading = false;
       });
@@ -64,36 +66,42 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     } catch (_) {}
   }
 
-  Future<void> _load() async {
-    // 有缓存就先秒开，再后台刷新
-    if (_posts.isEmpty && _cache.isNotEmpty) {
-      setState(() { _posts = _cache; _loading = false; });
-    } else {
-      setState(() { _loading = true; _err = null; });
+  List<Post> _filter(List<Post> src) {
+    switch (_cat) {
+      case '热门':
+        final l = List<Post>.from(src)
+          ..sort((a, b) => b.replies.compareTo(a.replies));
+        return l;
+      case '最新':
+        final l = List<Post>.from(src)
+          ..sort((a, b) => (b.ts ?? 0).compareTo(a.ts ?? 0));
+        return l;
+      default:
+        return src;
     }
+  }
+
+  Future<void> _load() async {
+    if (_posts.isEmpty) setState(() { _loading = true; _err = null; });
     try {
-      final me = SessionScope.of(context).name ?? '';
-      final raw = await ApiClient.get(_cat == '关注' && me.isNotEmpty
-          ? '/api/posts?follow=${Uri.encodeComponent(me)}'
-          : '/api/posts');
+      final raw = await ApiClient.get('/api/posts?limit=100');
+      final list = Post.listFrom(raw);
       try {
         final h = await ApiClient.get('/api/hot?limit=3');
         if (h is List) setState(() => _hot = h);
       } catch (_) {}
-      _all = Post.listFrom(raw);
-      var list = List<Post>.from(_all);
-      if (_cat == '热门') {
-        list.sort((a, b) => b.replies.compareTo(a.replies));
-      }
-      _cache = list;
-      _toDisk(raw);
+      if (!mounted) return;
       setState(() {
+        _all = list;
         _posts = _filter(list);
         _loading = false;
       });
+      _toDisk(raw);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() { _err = e.message; _loading = false; });
     } catch (_) {
+      if (!mounted) return;
       setState(() { _err = '加载失败'; _loading = false; });
     }
   }
@@ -111,6 +119,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final ok = await showModalBottomSheet<bool>(
@@ -126,28 +135,31 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           onRefresh: _load,
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(child: _header()),
+            SliverToBoxAdapter(child: _cats()),
+            SliverToBoxAdapter(child: _hotCard()),
             if (_loading)
-              const SliverToBoxAdapter(child: SizedBox(height: 220,
-                  child: Center(child: CircularProgressIndicator())))
+              const SliverToBoxAdapter(
+                  child: SkeletonList(count: 3))
             else if (_err != null)
-              SliverFillRemaining(hasScrollBody: false,
+              SliverToBoxAdapter(
                   child: ErrorState(message: _err!, onRetry: _load))
             else if (_posts.isEmpty)
-              const SliverFillRemaining(hasScrollBody: false,
-                  child: EmptyState(title: '还没有帖子',
-                      hint: '点右下角 + 发第一帖'))
+              const SliverToBoxAdapter(
+                  child: EmptyState(
+                      title: '还没有帖子', hint: '点右下角 + 发第一帖'))
             else ...[
-              SliverToBoxAdapter(child: _sectionHeader('最新', '${_posts.length} 篇')),
+              SliverToBoxAdapter(child: _sectionHeader()),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.page, 0,
-                    AppSpace.page, 100),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpace.page, 0, AppSpace.page, 100),
                 sliver: SliverList.separated(
                   itemCount: _posts.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (c, i) => PostCard(
                     post: _posts[i],
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => PostPage(post: _posts[i]))),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => PostPage(post: _posts[i]))),
                   ),
                 ),
               ),
@@ -158,6 +170,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
+  // ── 头部 ──
   Widget _header() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.page, 8, AppSpace.page, 4),
@@ -169,22 +182,24 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
               rootScaffoldKey.currentState?.openDrawer();
             }),
             const SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_greeting(), style: AppText.meta),
-                const SizedBox(height: 4),
-                const Text('天枢论坛', style: AppText.h1),
-              ],
-            )),
-            _iconBtn(Icons.notifications_none_rounded, () {
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const NoticesPage()));
-            }),
-            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_greeting(), style: AppText.meta),
+                  const SizedBox(height: 4),
+                  const Text('天枢论坛', style: AppText.h1),
+                ],
+              ),
+            ),
             _iconBtn(Icons.photo_library_outlined, () {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const MediaPage()));
+            }),
+            const SizedBox(width: 6),
+            _iconBtn(Icons.notifications_none_rounded, () {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const NoticesPage()));
             }),
             const SizedBox(width: 6),
             _iconBtn(Icons.search_rounded, () {
@@ -193,10 +208,6 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             }),
           ]),
           const SizedBox(height: 14),
-          _cats(),
-          const SizedBox(height: 12),
-          if (_hot.isNotEmpty) _hotCard(),
-          const SizedBox(height: 4),
           GestureDetector(
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SearchPage())),
@@ -204,7 +215,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.white.withOpacity(.85),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColor.line),
               ),
@@ -223,42 +234,52 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
-  String _cat = '全部';
-
-  List<Post> _filter(List<Post> src) {
-    if (_cat == '热门') {
-      final l = List<Post>.from(src)
-        ..sort((a, b) => b.replies.compareTo(a.replies));
-      return l;
-    }
-    if (_cat == '最新') return src;
-    return src;
+  Widget _iconBtn(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 38, height: 38,
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.85),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColor.line),
+        ),
+        child: Icon(icon, size: 18, color: AppColor.ink),
+      ),
+    );
   }
-  List _hot = const [];
 
+  // ── 分类 ──
   Widget _cats() {
-    const items = ['关注', '全部', '热门', '最新'];
+    const items = ['全部', '热门', '最新'];
     return SizedBox(
-      height: 34,
+      height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(
+            AppSpace.page, 6, AppSpace.page, 0),
         children: items.map((t) {
           final on = _cat == t;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
-              onTap: () => setState(() {
-                _cat = t;
-                _posts = _filter(_all.isEmpty ? _posts : _all);
-              }),
-              child: Container(
+              onTap: () {
+                setState(() {
+                  _cat = t;
+                  _posts = _filter(_all);
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 6),
+                    horizontal: 16, vertical: 7),
                 decoration: BoxDecoration(
-                  color: on ? AppColor.ink : Colors.white.withOpacity(.75),
+                  color: on ? AppColor.ink : Colors.white.withOpacity(.85),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: on
-                      ? AppColor.ink : Colors.black.withOpacity(.06)),
+                  border: Border.all(
+                      color: on ? AppColor.ink
+                                : Colors.black.withOpacity(.06)),
                 ),
                 child: Text(t, style: TextStyle(fontSize: 12.5,
                     fontWeight: on ? FontWeight.w600 : FontWeight.w400,
@@ -271,17 +292,19 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
+  // ── 今日热议 ──
   Widget _hotCard() {
+    if (_hot.isEmpty) return const SizedBox.shrink();
     final first = _hot.first as Map;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.page, 10, AppSpace.page, 4),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
             colors: [Color(0xFF3E6669), Color(0xFF6C9295)],
           ),
           boxShadow: [
@@ -310,8 +333,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                 style: const TextStyle(fontSize: 15, height: 1.45,
                     fontWeight: FontWeight.w600, color: Colors.white)),
             const SizedBox(height: 8),
-            Text(
-                '${first['author'] ?? ''} · '
+            Text('${first['author'] ?? ''} · '
                 '${first['replies'] ?? 0} 评论 · ${first['likes'] ?? 0} 赞',
                 style: TextStyle(fontSize: 11,
                     color: Colors.white.withOpacity(.72))),
@@ -321,30 +343,15 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
-  Widget _iconBtn(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 38, height: 38,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColor.line),
-        ),
-        child: Icon(icon, size: 18, color: AppColor.ink),
-      ),
-    );
-  }
-
-  Widget _sectionHeader(String title, String right) {
+  Widget _sectionHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.page, 18, AppSpace.page, 12),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.page, 14, AppSpace.page, 10),
       child: Row(children: [
-        Text(title, style: const TextStyle(fontSize: 14.5,
+        Text(_cat, style: const TextStyle(fontSize: 14.5,
             fontWeight: FontWeight.w600, color: AppColor.ink)),
         const SizedBox(width: 8),
-        Text(right, style: AppText.meta),
+        Text('${_posts.length} 篇', style: AppText.meta),
       ]),
     );
   }
