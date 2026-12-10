@@ -4,16 +4,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Prefs {
   static const _kToken = 'token';
   static const _kName = 'me';
+  static const _kDark = 'dark';
 
   static Future<Map<String, String?>> load() async {
     final sp = await SharedPreferences.getInstance();
-    return {'token': sp.getString(_kToken), 'name': sp.getString(_kName)};
+    return {'token': sp.getString(_kToken), 'name': sp.getString(_kName),
+            'dark': sp.getString(_kDark)};
   }
 
   static Future<void> save(String token, String name) async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString(_kToken, token);
     await sp.setString(_kName, name);
+  }
+
+  static Future<void> setDark(bool v) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_kDark, v ? '1' : '0');
   }
 
   static Future<void> clear() async {
