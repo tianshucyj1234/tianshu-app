@@ -12,7 +12,11 @@ class ApiException implements Exception {
 
 /// 轻量 HTTP 客户端：超时、重试、错误归一化
 class ApiClient {
-  static const String base = 'https://www.tianshucyj.top:8443';
+  static const List<String> _bases = [
+    'https://www.tianshucyj.top:8443',
+    'http://47.111.106.14:8080',
+  ];
+  static String base = _bases.first;
   static String? token;
 
   static const _timeout = Duration(seconds: 15);
@@ -28,15 +32,22 @@ class ApiClient {
 
   static Uri _uri(String path) => Uri.parse('$base$path');
 
+  /// 依次尝试所有地址，成功一个就固定下来
   static Future<dynamic> get(String path) async {
     Object? last;
-    for (var i = 0; i <= _retry; i++) {
-      try {
-        final r = await http.get(_uri(path), headers: _headers).timeout(_timeout);
-        return _decode(r);
-      } catch (e) {
-        last = e;
-        await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
+    final order = [base, ..._bases.where((b) => b != base)];
+    for (final b in order) {
+      for (var i = 0; i <= _retry; i++) {
+        try {
+          final r = await http
+              .get(Uri.parse('$b$path'), headers: _headers)
+              .timeout(_timeout);
+          base = b;
+          return _decode(r);
+        } catch (e) {
+          last = e;
+          await Future.delayed(Duration(milliseconds: 250 * (i + 1)));
+        }
       }
     }
     throw ApiException(_friendly(last));
@@ -44,15 +55,20 @@ class ApiClient {
 
   static Future<dynamic> post(String path, Map<String, dynamic> body) async {
     Object? last;
-    for (var i = 0; i <= _retry; i++) {
-      try {
-        final r = await http
-            .post(_uri(path), headers: _headers, body: jsonEncode(body))
-            .timeout(const Duration(seconds: 20));
-        return _decode(r);
-      } catch (e) {
-        last = e;
-        await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
+    final order = [base, ..._bases.where((b) => b != base)];
+    for (final b in order) {
+      for (var i = 0; i <= _retry; i++) {
+        try {
+          final r = await http
+              .post(Uri.parse('$b$path'),
+                  headers: _headers, body: jsonEncode(body))
+              .timeout(const Duration(seconds: 20));
+          base = b;
+          return _decode(r);
+        } catch (e) {
+          last = e;
+          await Future.delayed(Duration(milliseconds: 250 * (i + 1)));
+        }
       }
     }
     throw ApiException(_friendly(last));
@@ -75,9 +91,10 @@ class ApiClient {
 
   static String _friendly(Object? e) {
     final s = '$e';
-    if (s.contains('TimeoutException')) return '请求超时，请检查网络';
-    if (s.contains('SocketException')) return '连接不上服务器';
-    if (s.contains('HandshakeException')) return '安全连接失败';
-    return '网络错误';
+    if (s.contains('TimeoutException')) return '请求超时';
+    if (s.contains('HandshakeException')) return '安全连接失败（证书问题）';
+    if (s.contains('SocketException')) return '连接不上服务器（端口被拦？）';
+    if (s.contains('ClientException')) return '网络请求失败：$s';
+    return '网络错误：$s';
   }
 }
