@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ───────────────── 接口层 ─────────────────
 class Api {
@@ -8,14 +9,23 @@ class Api {
   static String? token;
   static String? me;
 
-  static Future<void> load() async {}
+  static Future<void> load() async {
+    final sp = await SharedPreferences.getInstance();
+    token = sp.getString('token');
+    me = sp.getString('me');
+  }
 
   static Future<void> save(String t, String n) async {
     token = t; me = n;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('token', t);
+    await sp.setString('me', n);
   }
 
   static Future<void> logout() async {
     token = null; me = null;
+    final sp = await SharedPreferences.getInstance();
+    await sp.remove('token'); await sp.remove('me');
   }
 
   static Map<String, String> get _h => {
