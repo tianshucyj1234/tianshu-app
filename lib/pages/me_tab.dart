@@ -268,18 +268,6 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                   ),
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.task_alt, size: 19),
-                    title: const Text('任务大厅',
-                        style: TextStyle(fontSize: 13.5)),
-                    subtitle: Text('日常与周常任务，领积分',
-                        style: TextStyle(fontSize: 11,
-                            color: Colors.black45)),
-                    trailing: const Icon(Icons.chevron_right, size: 16),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TasksPage())),
-                  ),
-                  ListTile(
-                    dense: true,
                     leading: const Icon(Icons.military_tech_outlined, size: 19),
                     title: const Text('等级与特权',
                         style: TextStyle(fontSize: 13.5)),
