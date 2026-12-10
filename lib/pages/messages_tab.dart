@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'chat_page.dart';
 import 'friends_page.dart';
+import 'mentions_page.dart';
 
 class MessagesTab extends StatefulWidget {
   const MessagesTab({super.key});
@@ -27,6 +28,7 @@ class _MessagesTabState extends State<MessagesTab>
   String? _err;
   final _q = TextEditingController();
   String _kw = '';
+  int _mentionUnread = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -51,6 +53,14 @@ class _MessagesTabState extends State<MessagesTab>
               (m['unread'] is num) ? (m['unread'] as num).toInt() : 0));
         }
       }
+      try {
+        final me = SessionScope.of(context).name ?? '';
+        final mn = await ApiClient.get(
+            '/api/mentions?me=${Uri.encodeComponent(me)}');
+        if (mn is Map && mn['unread'] is num) {
+          setState(() => _mentionUnread = (mn['unread'] as num).toInt());
+        }
+      } catch (_) {}
       setState(() { _convs = list; _loading = false; });
     } on ApiException catch (e) {
       setState(() { _err = e.message; _loading = false; });
@@ -107,6 +117,37 @@ class _MessagesTabState extends State<MessagesTab>
             ),
           ),
         ),
+        if (_mentionUnread > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            child: InkWell(
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const MentionsPage()));
+                _load();
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC0392B).withOpacity(.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.alternate_email,
+                      size: 17, color: Color(0xFFC0392B)),
+                  const SizedBox(width: 10),
+                  Text('$_mentionUnread 个人提到了你',
+                      style: const TextStyle(fontSize: 13,
+                          color: Color(0xFFC0392B))),
+                  const Spacer(),
+                  const Icon(Icons.chevron_right, size: 16,
+                      color: Color(0xFFC0392B)),
+                ]),
+              ),
+            ),
+          ),
         Expanded(child: _body()),
       ]),
     );
