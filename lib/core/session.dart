@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'api.dart';
 import 'prefs.dart';
 import 'network.dart';
+import 'local_db.dart';
 
 /// 全局会话状态（轻量响应式，不引入第三方状态库）
 class Session extends ChangeNotifier {
@@ -49,6 +50,28 @@ class Session extends ChangeNotifier {
     _accent = v;
     await Prefs.setAccent(v);
     notifyListeners();
+  }
+
+  /// 补发离线期间排队的消息
+  Future<void> flushOutbox() async {
+    List<Map<String, Object?>> pending;
+    try {
+      pending = await LocalDb.pendingMessages();
+    } catch (_) {
+      return;
+    }
+    for (final m in pending) {
+      try {
+        await ApiClient.post('/api/chat', {
+          'conv': '${m['conv']}',
+          'user': '${m['sender']}',
+          'body': '${m['body']}',
+        });
+        await LocalDb.markSent('${m['id']}');
+      } catch (_) {
+        break;
+      }
+    }
   }
 
   Future<void> toggleDark() async {
