@@ -1,6 +1,8 @@
 /// 首页：大标题 + 卡片流
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/session.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -29,8 +31,38 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
+  static const _diskKey = 'home_cache';
+
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _fromDisk();   // 先用上次的结果秒开
+    _load();       // 再后台刷新
+  }
+
+  Future<void> _fromDisk() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_diskKey);
+      if (raw == null || raw.isEmpty) return;
+      final arr = jsonDecode(raw);
+      if (arr is! List) return;
+      final list = Post.listFrom(arr);
+      if (!mounted || list.isEmpty) return;
+      _all = list;
+      setState(() {
+        _posts = _filter(list);
+        _loading = false;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toDisk(dynamic raw) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_diskKey, jsonEncode(raw));
+    } catch (_) {}
+  }
 
   Future<void> _load() async {
     // 有缓存就先秒开，再后台刷新
@@ -54,6 +86,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         list.sort((a, b) => b.replies.compareTo(a.replies));
       }
       _cache = list;
+      _toDisk(raw);
       setState(() {
         _posts = _filter(list);
         _loading = false;
