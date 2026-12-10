@@ -8,6 +8,7 @@ import '../widgets/post_card.dart';
 import 'notices_page.dart';
 import 'post_page.dart';
 import 'search_page.dart';
+import 'media_page.dart';
 
 /// 首页：顶部大标题 + 搜索条 + 分组卡片流（参考 Coze 的留白与分组）
 class HomeTab extends StatefulWidget {
@@ -117,6 +118,11 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             _iconBtn(Icons.notifications_none_rounded, () {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const NoticesPage()));
+            }),
+            const SizedBox(width: 6),
+            _iconBtn(Icons.perm_media_outlined, () {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const MediaPage()));
             }),
             const SizedBox(width: 6),
             _iconBtn(Icons.search_rounded, () {
