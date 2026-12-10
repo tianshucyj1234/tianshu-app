@@ -60,14 +60,13 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.campaign_outlined, '公告', const NoticesPage()),
                   _item(context, Icons.perm_media_outlined, '媒体', const MediaPage()),
                   _item(context, Icons.leaderboard_outlined, '排行榜', const LevelPage()),
-                  _group('创作'),
+                  _group('内容'),
                   _item(context, Icons.menu_book_outlined, '藏书阁', const LibraryPage()),
                   _item(context, Icons.event_available_outlined, '活动厅', const EventsPage()),
                   _item(context, Icons.savings_outlined, '市场', const PointsMarketPage()),
                   _item(context, Icons.handyman_outlined, '创意工坊', const WorkshopPage()),
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
-                  _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
-                  _group('我的内容'),
+                  _group('我的'),
                   _item(context, Icons.task_alt, '任务大厅', const TasksPage()),
                   _item(context, Icons.drafts_outlined, '草稿箱', const DraftsPage()),
                   _item(context, Icons.article_outlined, '我的帖子', const MyListPage()),
@@ -75,47 +74,17 @@ class SideDrawer extends StatelessWidget {
                       const MyListPage(favorites: true)),
                   _item(context, Icons.inbox_outlined, '收件箱', const InboxPage()),
                   _item(context, Icons.people_outline, '好友', const FriendsPage()),
-                  _group('AI 与扩展'),
+                  _group('工具'),
                   _item(context, Icons.auto_awesome, 'AI Agent', const AgentPage()),
                   _item(context, Icons.key_outlined, 'AI 接入', const AiSettingsPage()),
                   _item(context, Icons.extension_outlined, '插件中心', const PluginsPage()),
                   _item(context, Icons.storefront_outlined, '插件市场', const MarketPage()),
-                  ListTile(
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
-                    leading: Icon(Icons.admin_panel_settings_outlined, size: 19,
-                        color: dark ? Colors.white70 : AppColor.inkSoft),
-                    title: Text('管理端', style: TextStyle(fontSize: 13.5,
-                        color: dark ? Colors.white : AppColor.ink)),
-                    trailing: const Icon(Icons.chevron_right, size: 16),
-                    onTap: () {
-                      final ctrl = TextEditingController();
-                      showDialog<bool>(
-                        context: context,
-                        builder: (dctx) => AlertDialog(
-                          title: const Text('管理密钥'),
-                          content: TextField(
-                            controller: ctrl, obscureText: true,
-                            decoration: const InputDecoration(hintText: '输入管理密钥'),
-                          ),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(dctx, false),
-                                child: const Text('取消')),
-                            FilledButton(onPressed: () => Navigator.pop(dctx, true),
-                                child: const Text('进入')),
-                          ],
-                        ),
-                      ).then((ok) {
-                        if (ok == true) _go(context, AdminPage(adminKey: ctrl.text.trim()));
-                      });
-                    },
-                  ),
+                  _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
                   _group('设置'),
                   _switchItem(context, Icons.dark_mode_outlined, '深色模式',
                       session.dark, (_) => session.toggleDark()),
                   _switchItem(context, Icons.data_saver_on_outlined, '节省流量',
                       session.saveData, (_) => session.toggleSaveData()),
-                  _item(context, Icons.person_outline, '我的主页', null),
                   const Divider(height: 24),
                   ListTile(
                     leading: const Icon(Icons.logout, size: 19,
