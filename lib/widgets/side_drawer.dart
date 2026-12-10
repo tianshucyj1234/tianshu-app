@@ -59,6 +59,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.perm_media_outlined, '媒体', const MediaPage()),
                   _item(context, Icons.leaderboard_outlined, '排行榜', const LevelPage()),
                   _group('创作'),
+                  _item(context, Icons.menu_book_outlined, '藏书阁', const LibraryPage()),
                   _item(context, Icons.handyman_outlined, '创意工坊', const WorkshopPage()),
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
                   _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
