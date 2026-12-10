@@ -7,6 +7,7 @@ import 'agent_page.dart';
 import '../core/session.dart';
 import '../core/api.dart';
 import '../widgets/glass.dart';
+import '../widgets/side_drawer.dart';
 import 'messages_tab.dart';
 
 class RootPage extends StatefulWidget {
@@ -50,6 +51,8 @@ class _RootPageState extends State<RootPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
+      drawer: const SideDrawer(),
+      drawerEnableOpenDragGesture: true,
       body: Column(children: [
         OfflineBanner(),
         Expanded(child: IndexedStack(index: _index, children: _pages)),
