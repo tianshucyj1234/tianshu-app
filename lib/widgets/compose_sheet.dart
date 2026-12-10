@@ -1,6 +1,9 @@
 /// 发帖面板
 import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import '../core/api.dart';
+import '../core/session.dart';
 import '../core/models.dart';
 
 class ComposeSheet extends StatefulWidget {
@@ -14,9 +17,34 @@ class ComposeSheet extends StatefulWidget {
 class _ComposeSheetState extends State<ComposeSheet> {
   final _title = TextEditingController();
   final _body = TextEditingController();
+  final _picker = ImagePicker();
+  bool _uploading = false;
+  final List<String> _preview = [];
   late String _board = widget.defaultBoard;
   bool _busy = false;
   String? _err;
+
+  Future<void> _addImage() async {
+    final me = SessionScope.of(context).name ?? '访客';
+    try {
+      final f = await _picker.pickImage(
+          source: ImageSource.gallery, imageQuality: 80, maxWidth: 1600);
+      if (f == null) return;
+      setState(() => _uploading = true);
+      final url = await ApiClient.uploadMedia(File(f.path), me);
+      setState(() {
+        _uploading = false;
+        _preview.add(url);
+        _body.text = '${_body.text}\n$url\n';
+      });
+    } catch (e) {
+      setState(() => _uploading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('插入失败：$e')));
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -68,6 +96,35 @@ class _ComposeSheetState extends State<ComposeSheet> {
         TextField(controller: _title, maxLength: 80,
             decoration: const InputDecoration(
                 labelText: '标题', hintText: '一句话说清主题')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _uploading ? null : _addImage,
+            icon: _uploading
+                ? const SizedBox(width: 14, height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.image_outlined, size: 17),
+            label: Text(_uploading ? '上传中…' : '插入图片',
+                style: const TextStyle(fontSize: 12.5)),
+          ),
+        ),
+        if (_preview.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SizedBox(
+              height: 72,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _preview.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (c, i) => ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(_preview[i],
+                      width: 72, height: 72, fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ),
         TextField(controller: _body, maxLines: 6,
             decoration: const InputDecoration(
                 labelText: '正文', hintText: '可以留空，默认用标题',
