@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 /// 统一错误类型
 class ApiException implements Exception {
@@ -107,7 +108,17 @@ class ApiClient {
         if (token != null && token!.isNotEmpty) {
           req.headers['Authorization'] = 'Bearer $token';
         }
-        req.files.add(await http.MultipartFile.fromPath('file', file.path));
+        final lower = file.path.toLowerCase();
+        String mime = 'image/jpeg';
+        if (lower.endsWith('.png')) mime = 'image/png';
+        else if (lower.endsWith('.gif')) mime = 'image/gif';
+        else if (lower.endsWith('.webp')) mime = 'image/webp';
+        else if (lower.endsWith('.mp4')) mime = 'video/mp4';
+        else if (lower.endsWith('.mov')) mime = 'video/quicktime';
+        else if (lower.endsWith('.webm')) mime = 'video/webm';
+        req.files.add(await http.MultipartFile.fromPath(
+            'file', file.path,
+            contentType: MediaType.parse(mime)));
         final streamed = await req.send().timeout(const Duration(minutes: 5));
         final resp = await http.Response.fromStream(streamed);
         final data = _decode(resp);
@@ -133,7 +144,17 @@ class ApiClient {
             '$b/api/workshop/upload?user=${Uri.encodeComponent(user)}'
             '&name=${Uri.encodeComponent(name)}'
             '&desc=${Uri.encodeComponent(desc)}'));
-        req.files.add(await http.MultipartFile.fromPath('file', file.path));
+        final lower = file.path.toLowerCase();
+        String mime = 'image/jpeg';
+        if (lower.endsWith('.png')) mime = 'image/png';
+        else if (lower.endsWith('.gif')) mime = 'image/gif';
+        else if (lower.endsWith('.webp')) mime = 'image/webp';
+        else if (lower.endsWith('.mp4')) mime = 'video/mp4';
+        else if (lower.endsWith('.mov')) mime = 'video/quicktime';
+        else if (lower.endsWith('.webm')) mime = 'video/webm';
+        req.files.add(await http.MultipartFile.fromPath(
+            'file', file.path,
+            contentType: MediaType.parse(mime)));
         final st = await req.send().timeout(const Duration(minutes: 10));
         final resp = await http.Response.fromStream(st);
         final data = _decode(resp);
