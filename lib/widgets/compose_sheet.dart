@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/session.dart';
 import '../core/models.dart';
@@ -46,8 +47,49 @@ class _ComposeSheetState extends State<ComposeSheet> {
     }
   }
 
+  static const _draftKey = 'compose_draft';
+
+  /// 恢复草稿
+  Future<void> _loadDraft() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final d = sp.getString(_draftKey);
+      if (d != null && d.isNotEmpty && _body.text.isEmpty) {
+        _body.text = d;
+      }
+    } catch (_) {}
+  }
+
+  /// 存草稿（输入时就存，退出不丢）
+  Future<void> clearDraft() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.remove(_draftKey);
+    } catch (_) {}
+  }
+
+  Future<void> _saveDraft() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final t = _body.text.trim();
+      if (t.isEmpty) {
+        await sp.remove(_draftKey);
+      } else {
+        await sp.setString(_draftKey, t);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDraft();
+    _body.addListener(_saveDraft);
+  }
+
   @override
   void dispose() {
+    _body.removeListener(_saveDraft);
     _title.dispose();
     _body.dispose();
     super.dispose();
@@ -62,6 +104,7 @@ class _ComposeSheetState extends State<ComposeSheet> {
         'board': _board, 'title': t,
         'body': _body.text.trim().isEmpty ? t : _body.text.trim(),
       });
+      await clearDraft();
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       setState(() { _busy = false; _err = e.message; });
