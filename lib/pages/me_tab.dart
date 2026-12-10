@@ -4,6 +4,8 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import 'level_page.dart';
+import 'agent_page.dart';
+import 'ai_settings_page.dart';
 import 'login_page.dart';
 
 class MeTab extends StatefulWidget {
@@ -93,6 +95,28 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     title: const Text('我的收藏'),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () {},
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.auto_awesome_outlined),
+                    title: const Text('Agent 助手'),
+                    subtitle: Text('让它替你干活',
+                        style: TextStyle(fontSize: 11.5,
+                            color: Colors.black.withOpacity(0.35))),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AgentPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.key_outlined),
+                    title: const Text('AI 接入'),
+                    subtitle: Text('配置你自己的模型 Key',
+                        style: TextStyle(fontSize: 11.5,
+                            color: Colors.black.withOpacity(0.35))),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AiSettingsPage())),
                   ),
                   const Divider(height: 1),
                   ListTile(
