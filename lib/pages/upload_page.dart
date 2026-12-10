@@ -28,7 +28,7 @@ class _UploadPageState extends State<UploadPage> {
     setState(() { _err = null; _result = null; _kind = kind; });
     try {
       final net = SessionScope.of(context).net;
-      final cellular = net.cellular;
+      final cellular = net.cellular && SessionScope.of(context).saveData;
       final f = kind == 'image'
           ? await _picker.pickImage(source: ImageSource.gallery,
               // 移动数据下自动降清晰度 + 缩尺寸，省流量
