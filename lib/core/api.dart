@@ -1,3 +1,4 @@
+/// HTTP 客户端：多地址回退、统一错误、上传
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
