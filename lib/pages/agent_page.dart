@@ -118,30 +118,7 @@ class _AgentPageState extends State<AgentPage> {
                           style: TextStyle(fontSize: 16,
                               fontWeight: FontWeight.w600)),
                       const SizedBox(height: 12),
-                      ...list.map((t) => ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.build_outlined, size: 18),
-                        title: Row(children: [
-                          Text('${t['name']}',
-                              style: const TextStyle(fontSize: 13.5)),
-                          if (t['admin_only'] == true) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 5, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFC0392B).withOpacity(.10),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text('管理员',
-                                  style: TextStyle(fontSize: 9,
-                                      color: Color(0xFFC0392B))),
-                            ),
-                          ],
-                        ]),
-                        subtitle: Text('${t['desc']}',
-                            style: const TextStyle(fontSize: 12)),
-                      )),
+                      ..._grouped(list),
                     ],
                   ),
                 ),
@@ -320,6 +297,59 @@ class _AgentPageState extends State<AgentPage> {
         ),
       ]),
     );
+  }
+
+  static const _groupNames = {
+    'ai': 'AI 能力', 'forum': '论坛查询', 'web': '联网',
+    'memory': '记忆', 'action': '操作', 'system': '系统', 'util': '工具',
+  };
+
+  List<Widget> _grouped(List list) {
+    final byGroup = <String, List>{};
+    for (final raw in list) {
+      final t = raw as Map;
+      final g = '${t['group'] ?? 'util'}';
+      byGroup.putIfAbsent(g, () => []).add(t);
+    }
+    const order = ['ai', 'forum', 'web', 'memory', 'action', 'system', 'util'];
+    final out = <Widget>[];
+    for (final g in order) {
+      final items = byGroup[g];
+      if (items == null || items.isEmpty) continue;
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 4),
+        child: Text(_groupNames[g] ?? g,
+            style: TextStyle(fontSize: 11.5, letterSpacing: .5,
+                fontWeight: FontWeight.w600,
+                color: Colors.black.withOpacity(0.45))),
+      ));
+      for (final t in items) {
+        out.add(ListTile(
+          dense: true,
+          leading: const Icon(Icons.build_outlined, size: 17),
+          title: Row(children: [
+            Text('${t['name']}', style: const TextStyle(fontSize: 13.5)),
+            if (t['admin_only'] == true) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC0392B).withOpacity(.10),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text('管理员',
+                    style: TextStyle(fontSize: 9,
+                        color: Color(0xFFC0392B))),
+              ),
+            ],
+          ]),
+          subtitle: Text('${t['desc']}',
+              style: const TextStyle(fontSize: 12)),
+        ));
+      }
+    }
+    return out;
   }
 
   List<Widget> _buildRunning() => [
