@@ -6,18 +6,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/badges.dart';
 import '../widgets/glass.dart';
-import 'level_page.dart';
-import 'agent_page.dart';
-import 'ai_settings_page.dart';
-import 'notices_page.dart';
-import 'search_page.dart';
-import 'my_posts_page.dart';
-import 'upload_page.dart';
-import 'creator_page.dart';
-import 'inbox_page.dart';
-import 'friends_page.dart';
-import 'plugins_page.dart';
-import 'workshop_page.dart';
+import 'root_page.dart';
 import 'admin_page.dart';
 import 'login_page.dart';
 
@@ -199,28 +188,31 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                       : '签到领经验'),
                 )),
               const SizedBox(height: 14),
-              Card(
+              GlassCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(children: [
-                  ListTile(
-                    leading: const Icon(Icons.article_outlined),
-                    title: const Text('我的帖子'),
-                    trailing: Text('$_myPosts',
-                        style: TextStyle(color: Colors.black.withOpacity(0.4))),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const MyListPage())),
+                  SwitchListTile(
+                    dense: true,
+                    secondary: const Icon(Icons.dark_mode_outlined, size: 19),
+                    title: const Text('深色模式',
+                        style: TextStyle(fontSize: 13.5)),
+                    value: session.dark,
+                    onChanged: (_) => session.toggleDark(),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.star_outline),
-                    title: const Text('我的收藏'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const MyListPage(favorites: true))),
+                  SwitchListTile(
+                    dense: true,
+                    secondary: const Icon(Icons.data_saver_on_outlined,
+                        size: 19),
+                    title: const Text('移动数据节省流量',
+                        style: TextStyle(fontSize: 13.5)),
+                    value: session.saveData,
+                    onChanged: (_) => session.toggleSaveData(),
                   ),
-                  const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.palette_outlined),
-                    title: const Text('主题色'),
+                    dense: true,
+                    leading: const Icon(Icons.palette_outlined, size: 19),
+                    title: const Text('主题色',
+                        style: TextStyle(fontSize: 13.5)),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       for (final e in {
                         'cyan': const Color(0xFF5E8A8D),
@@ -228,7 +220,7 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                         'moss': const Color(0xFF4E6B57),
                         'clay': const Color(0xFF8A6A55),
                         'sand': const Color(0xFF8C8371),
-                      }.entries) ...[
+                      }.entries)
                         GestureDetector(
                           onTap: () => session.setAccent(e.key),
                           child: Container(
@@ -243,132 +235,18 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                             ),
                           ),
                         ),
-                      ],
                     ]),
                   ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.data_saver_on_outlined),
-                    title: const Text('移动数据下节省流量'),
-                    subtitle: Text('自动压缩图片、限制视频时长',
-                        style: TextStyle(fontSize: 11.5,
-                            color: Colors.black.withOpacity(0.35))),
-                    value: session.saveData,
-                    onChanged: (_) => session.toggleSaveData(),
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.dark_mode_outlined),
-                    title: const Text('深色模式'),
-                    value: session.dark,
-                    onChanged: (_) => session.toggleDark(),
-                  ),
-                  const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.inbox_outlined),
-                    title: const Text('收件箱'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const InboxPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.brush_outlined),
-                    title: const Text('创作者中心'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CreatorPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.cloud_upload_outlined),
-                    title: const Text('上传图片 / 视频'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const UploadPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.people_outline),
-                    title: const Text('好友'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const FriendsPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.extension_outlined),
-                    title: const Text('插件中心'),
-                    subtitle: Text('本地插件与服务器插件',
-                        style: TextStyle(fontSize: 11.5,
-                            color: Colors.black.withOpacity(0.35))),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PluginsPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.sports_esports_outlined),
-                    title: const Text('创意工坊'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const WorkshopPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.admin_panel_settings_outlined),
-                    title: const Text('管理端'),
-                    subtitle: Text('版本审批 / 公告 / 帖子',
-                        style: TextStyle(fontSize: 11.5,
-                            color: Colors.black.withOpacity(0.35))),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => _openAdmin(context),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.campaign_outlined),
-                    title: const Text('公告'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const NoticesPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.search),
-                    title: const Text('搜索'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SearchPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.auto_awesome_outlined),
-                    title: const Text('AI Agent'),
-                    subtitle: Text('让它替你干活',
-                        style: TextStyle(fontSize: 11.5,
-                            color: Colors.black.withOpacity(0.35))),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AgentPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.key_outlined),
-                    title: const Text('AI 接入'),
-                    subtitle: Text('配置你自己的模型 Key',
-                        style: TextStyle(fontSize: 11.5,
-                            color: Colors.black.withOpacity(0.35))),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AiSettingsPage())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.emoji_events_outlined),
-                    title: const Text('排行榜'),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const LevelPage())),
+                    dense: true,
+                    leading: const Icon(Icons.menu_rounded, size: 19),
+                    title: const Text('更多功能',
+                        style: TextStyle(fontSize: 13.5)),
+                    subtitle: Text('插件 / 工坊 / 好友 / 管理都在左上角 ☰',
+                        style: TextStyle(fontSize: 11,
+                            color: Colors.black.withOpacity(0.4))),
+                    trailing: const Icon(Icons.chevron_right, size: 16),
+                    onTap: () => rootScaffoldKey.currentState?.openDrawer(),
                   ),
                 ]),
               ),
