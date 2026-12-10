@@ -1,6 +1,7 @@
 /// 会话列表
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import 'friends_page.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../widgets/post_card.dart';
@@ -44,6 +45,15 @@ class _MessagesTabState extends State<MessagesTab>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('消息'), actions: [
+        IconButton(
+          tooltip: '添加好友',
+          icon: const Icon(Icons.person_add_alt, size: 20),
+          onPressed: () async {
+            await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FriendsPage()));
+            _load();
+          },
+        ),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
       body: _loading
