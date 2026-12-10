@@ -15,7 +15,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2400));
+      vsync: this, duration: const Duration(milliseconds: 3000));
 
   @override
   void initState() {
@@ -25,7 +25,7 @@ class _SplashPageState extends State<SplashPage>
     });
     _c.forward();
     // 兜底：最长 3.2 秒必然进入主界面，避免卡在背景
-    Timer(const Duration(milliseconds: 3200), () {
+    Timer(const Duration(milliseconds: 3800), () {
       if (mounted) widget.onDone();
     });
   }
