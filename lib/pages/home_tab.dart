@@ -69,15 +69,23 @@ class _HomeTabState extends State<HomeTab>
   List<Post> _filter(List<Post> src) {
     switch (_cat) {
       case '热门':
-        final l = List<Post>.from(src)
+        // 只看有讨论的，按「评论数」降序，没评论的不进热门
+        final l = src.where((p) => p.replies > 0).toList()
           ..sort((a, b) => b.replies.compareTo(a.replies));
         return l;
       case '最新':
+        // 纯时间倒序，忽略置顶
         final l = List<Post>.from(src)
           ..sort((a, b) => (b.ts ?? 0).compareTo(a.ts ?? 0));
         return l;
       default:
-        return src;
+        // 全部：置顶优先，其余按时间
+        final l = List<Post>.from(src)
+          ..sort((a, b) {
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+            return (b.ts ?? 0).compareTo(a.ts ?? 0);
+          });
+        return l;
     }
   }
 
