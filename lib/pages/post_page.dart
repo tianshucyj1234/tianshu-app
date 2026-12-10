@@ -1,3 +1,4 @@
+/// 帖子详情与评论
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
