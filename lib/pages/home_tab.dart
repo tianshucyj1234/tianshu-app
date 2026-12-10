@@ -107,6 +107,10 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
+            Builder(builder: (c) => _iconBtn(Icons.menu_rounded, () {
+              Scaffold.of(c).openDrawer();
+            })),
+            const SizedBox(width: 12),
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
