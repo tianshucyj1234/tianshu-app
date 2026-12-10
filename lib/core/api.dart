@@ -102,6 +102,30 @@ class ApiClient {
     throw ApiException(_friendly(last));
   }
 
+  /// 上传作品包（zip / html）
+  static Future<Map> uploadWorkshop(File file, String name,
+      {String user = '访客', String desc = ''}) async {
+    Object? last;
+    for (final b in [base, ..._bases.where((x) => x != base)]) {
+      try {
+        final req = http.MultipartRequest('POST', Uri.parse(
+            '$b/api/workshop/upload?user=${Uri.encodeComponent(user)}'
+            '&name=${Uri.encodeComponent(name)}'
+            '&desc=${Uri.encodeComponent(desc)}'));
+        req.files.add(await http.MultipartFile.fromPath('file', file.path));
+        final st = await req.send().timeout(const Duration(minutes: 10));
+        final resp = await http.Response.fromStream(st);
+        final data = _decode(resp);
+        base = b;
+        if (data is Map && data['ok'] == true) return data;
+        throw ApiException('上传失败');
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw ApiException(_friendly(last));
+  }
+
   static dynamic _decode(http.Response r) {
     final text = utf8.decode(r.bodyBytes);
     dynamic data;
