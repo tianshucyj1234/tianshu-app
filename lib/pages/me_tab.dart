@@ -6,6 +6,8 @@ import '../core/theme.dart';
 import 'level_page.dart';
 import 'agent_page.dart';
 import 'ai_settings_page.dart';
+import 'notices_page.dart';
+import 'search_page.dart';
 import 'login_page.dart';
 
 class MeTab extends StatefulWidget {
@@ -95,6 +97,22 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     title: const Text('我的收藏'),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () {},
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.campaign_outlined),
+                    title: const Text('公告'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const NoticesPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.search),
+                    title: const Text('搜索'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SearchPage())),
                   ),
                   const Divider(height: 1),
                   ListTile(
