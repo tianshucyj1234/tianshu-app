@@ -93,6 +93,7 @@ class GlassCard extends StatelessWidget {
   final double blur;
   final Color? tint;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   const GlassCard({
     super.key, required this.child,
     this.padding = const EdgeInsets.all(18),
@@ -100,6 +101,7 @@ class GlassCard extends StatelessWidget {
     this.blur = 12,
     this.tint,
     this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -125,8 +127,11 @@ class GlassCard extends StatelessWidget {
         ),
       ),
     );
-    if (onTap == null) return body;
-    return GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque,
+    if (onTap == null && onLongPress == null) return body;
+    return GestureDetector(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        behavior: HitTestBehavior.opaque,
         child: body);
   }
 }
