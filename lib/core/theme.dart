@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 /// 设计令牌（参考 Coze 的克制留白 + 掘金的阅读节奏）
 class AppColor {
-  static const ink = Color(0xFF15130F);
-  static const inkSoft = Color(0xFF3A352C);
-  static const paper = Color(0xFFFAF8F3);
+  static const ink = Color(0xFF22383A);
+  static const inkSoft = Color(0xFF466063);
+  static const paper = Color(0xFFEEF3F3);
   static const card = Color(0xFFFFFFFF);
   static const line = Color(0x0F000000);
   static const lineStrong = Color(0x1A000000);
-  static const gold = Color(0xFFB08D3E);
+  static const gold = Color(0xFF7FA9AD);
   static const faint = Color(0x8A000000);
   static const success = Color(0xFF2E7D4F);
   static const danger = Color(0xFFC0392B);
@@ -40,7 +40,7 @@ class AppText {
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: AppColor.ink,
+    seedColor: const Color(0xFF5E8A8D),
     brightness: Brightness.light,
   ).copyWith(surface: AppColor.paper);
 
