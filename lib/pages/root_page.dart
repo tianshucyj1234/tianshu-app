@@ -16,6 +16,9 @@ class RootPage extends StatefulWidget {
   State<RootPage> createState() => _RootPageState();
 }
 
+/// 全局 Scaffold key：让任意子页面都能打开根侧边栏
+final GlobalKey<ScaffoldState> rootScaffoldKey = GlobalKey<ScaffoldState>();
+
 class _RootPageState extends State<RootPage> {
   int _index = 0;
   int _unread = 0;
@@ -50,6 +53,7 @@ class _RootPageState extends State<RootPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: rootScaffoldKey,
       backgroundColor: Colors.transparent,
       drawer: const SideDrawer(),
       drawerEnableOpenDragGesture: true,
