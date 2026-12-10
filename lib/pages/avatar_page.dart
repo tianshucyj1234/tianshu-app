@@ -23,7 +23,7 @@ class _AvatarPageState extends State<AvatarPage> {
     setState(() { _msg = null; });
     try {
       final f = await _picker.pickImage(
-          source: src, imageQuality: 82, maxWidth: 720, maxHeight: 720);
+          source: src, imageQuality: 70, maxWidth: 512, maxHeight: 512);
       if (f == null) return;
       setState(() => _file = File(f.path));
     } catch (e) {
@@ -106,7 +106,7 @@ class _AvatarPageState extends State<AvatarPage> {
             ),
           ]),
           const SizedBox(height: 12),
-          Text('头像只支持图片，会自动压缩到 720px 以内',
+          Text('头像会自动压缩到 512px 再上传（约 30~80KB）',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5,
                   color: Colors.black.withOpacity(.42))),
