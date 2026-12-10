@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import 'search_page.dart';
 import 'user_page.dart';
@@ -27,8 +28,10 @@ class _PostPageState extends State<PostPage> {
   void dispose() { _input.dispose(); super.dispose(); }
 
   Future<void> _loadViews() async {
+    final me = SessionScope.of(context).name ?? '';
     try {
-      final j = await ApiClient.get('/api/posts/${widget.post.id}');
+      final j = await ApiClient.post(
+          '/api/posts/${widget.post.id}/view', {'name': me});
       if (j is Map && j['views'] is num) {
         setState(() => _views = (j['views'] as num).toInt());
       }
