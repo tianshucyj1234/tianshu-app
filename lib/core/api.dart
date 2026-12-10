@@ -53,14 +53,15 @@ class ApiClient {
   }
 
   /// 依次尝试所有地址，成功一个就固定下来
-  static Future<dynamic> get(String path) async {
+  static Future<dynamic> get(String path,
+      {Map<String, String>? headers}) async {
     Object? last;
     final order = [base, ..._bases.where((b) => b != base)];
     for (final b in order) {
       for (var i = 0; i <= _retry; i++) {
         try {
           final r = await http
-              .get(Uri.parse('$b$path'), headers: _headers)
+              .get(Uri.parse('$b$path'), headers: {..._headers, ...?headers})
               .timeout(_timeout);
           base = b;
           return _decode(r);
