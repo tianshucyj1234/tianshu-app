@@ -3,6 +3,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'pages/login_page.dart';
 import 'pages/root_page.dart';
+import 'pages/splash_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,12 +24,34 @@ class TianshuApp extends StatelessWidget {
         title: '天枢论坛',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: AnimatedBuilder(
-          animation: session,
-          builder: (_, __) =>
-              session.loggedIn ? const RootPage() : const LoginPage(),
-        ),
+        home: _Boot(session: session),
       ),
+    );
+  }
+}
+
+class _Boot extends StatefulWidget {
+  final Session session;
+  const _Boot({required this.session});
+  @override
+  State<_Boot> createState() => _BootState();
+}
+
+class _BootState extends State<_Boot> {
+  bool _splash = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_splash) {
+      return SplashPage(onDone: () {
+        if (mounted) setState(() => _splash = false);
+      });
+    }
+    return AnimatedBuilder(
+      animation: widget.session,
+      builder: (_, __) => widget.session.loggedIn
+          ? const RootPage()
+          : const LoginPage(),
     );
   }
 }
