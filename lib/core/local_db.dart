@@ -89,6 +89,17 @@ class LocalDb {
         orderBy: 'ts ASC', limit: limit);
   }
 
+  /// 取待发消息（离线时排队的）
+  static Future<List<Map<String, Object?>>> pendingMessages() async {
+    final d = await db;
+    return d.query('messages', where: 'state = 1', orderBy: 'ts ASC', limit: 200);
+  }
+
+  static Future<void> markSent(String id) async {
+    final d = await db;
+    await d.update('messages', {'state': 0}, where: 'id = ?', whereArgs: [id]);
+  }
+
   static Future<List<Map<String, Object?>>> convList() async {
     final d = await db;
     return d.rawQuery('''
