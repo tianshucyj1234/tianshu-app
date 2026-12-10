@@ -42,7 +42,9 @@ class _AvatarPageState extends State<AvatarPage> {
     try {
       final url = await ApiClient.uploadMedia(_file!, me);
       await ApiClient.post('/api/profile', {
-        'name': me, 'avatar': url, 'bio': '', 'title': '',
+        'name': me,
+        'avatar': url,
+        // 其余字段留空 → 服务端保留原有称号/勋章/简介
       });
       setState(() { _busy = false; _msg = '头像已更新'; });
       if (mounted) {
