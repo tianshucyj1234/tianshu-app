@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/glass.dart';
-import 'root_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -38,10 +37,9 @@ class _LoginPageState extends State<LoginPage> {
         .login(u, p, register: _reg, phone: _phone.text.trim());
     if (!mounted) return;
     setState(() => _busy = false);
-    if (err == null) {
-      Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const RootPage()));
-    } else {
+    // 登录成功由上层（_Boot）根据会话状态自动切到主界面，
+    // 这里不要再手动 push，否则会和自动切换打架 → 卡在背景
+    if (err != null) {
       setState(() => _err = err);
     }
   }
