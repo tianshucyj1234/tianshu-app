@@ -161,9 +161,10 @@ class _ChatPageState extends State<ChatPage> {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppColor.line)),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.55),
+              border: Border(
+                  top: BorderSide(color: Colors.white.withOpacity(.7))),
             ),
             child: Row(children: [
               Expanded(child: TextField(
