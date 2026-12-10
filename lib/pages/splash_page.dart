@@ -39,10 +39,25 @@ class _SplashPageState extends State<SplashPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    width: 220, height: 130,
-                    child: CustomPaint(
-                      painter: _ConstellationPainter(stars),
-                    ),
+                    width: 236, height: 150,
+                    child: Stack(alignment: Alignment.center, children: [
+                      // 背后一层极淡玻璃光晕
+                      Container(
+                        width: 190, height: 120,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(60),
+                          gradient: RadialGradient(colors: [
+                            Colors.white.withOpacity(.55 * stars),
+                            Colors.white.withOpacity(0),
+                          ]),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _ConstellationPainter(stars),
+                        ),
+                      ),
+                    ]),
                   ),
                   const SizedBox(height: 26),
                   Opacity(
@@ -56,6 +71,11 @@ class _SplashPageState extends State<SplashPage>
                       Text('TIANSHU FORUM', style: TextStyle(
                           fontSize: 10.5, letterSpacing: 6,
                           color: const Color(0xFF22383A).withOpacity(.45))),
+                      const SizedBox(height: 18),
+                      Container(
+                        width: 42 * textIn.clamp(0.0, 1.0), height: 1,
+                        color: const Color(0xFF7FA9AD).withOpacity(.5),
+                      ),
                     ]),
                   ),
                 ],
