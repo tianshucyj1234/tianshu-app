@@ -67,11 +67,14 @@ class _SplashPageState extends State<SplashPage>
                     ),
                   ),
                   // 上方：北斗七星逐颗点亮 + 连线
-                  SizedBox(
-                    height: 150,
-                    child: CustomPaint(
-                      painter: DashConstellation(titleIn),
-                      size: const Size(double.infinity, 150),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: SizedBox(
+                      height: 132,
+                      child: CustomPaint(
+                        painter: DashConstellation(titleIn),
+                        size: const Size(double.infinity, 132),
+                      ),
                     ),
                   ),
                   Transform.translate(
@@ -106,39 +109,85 @@ class _SplashPageState extends State<SplashPage>
   }
 }
 
-/// 北斗七星：按进度逐颗亮起并连线
+/// 北斗七星：极细连线 + 柔光星点（克制、精致）
 class DashConstellation extends CustomPainter {
   final double t;
   DashConstellation(this.t);
 
+  // 真实北斗七星的相对位置（天璇-天枢-天玑-天权-玉衡-开阳-摇光）
   static const _pts = [
-    Offset(0.06, 0.72), Offset(0.22, 0.58), Offset(0.38, 0.52),
-    Offset(0.52, 0.44), Offset(0.68, 0.30), Offset(0.82, 0.36),
-    Offset(0.95, 0.20),
+    Offset(0.10, 0.66), Offset(0.24, 0.60), Offset(0.40, 0.56),
+    Offset(0.54, 0.50), Offset(0.70, 0.38), Offset(0.84, 0.44),
+    Offset(0.94, 0.26),
   ];
+  // 星等：越亮越大（天枢、玉衡最亮）
+  static const _mag = [1.0, 0.72, 0.82, 0.68, 1.0, 0.62, 0.78];
 
   @override
   void paint(Canvas canvas, Size size) {
     final pts = _pts
         .map((o) => Offset(o.dx * size.width, o.dy * size.height))
         .toList();
-    final line = Paint()
-      ..color = const Color(0xFF3E6669).withOpacity(.28 * t)
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
+
+    // ① 连线：极细、逐段生长、带渐变透明度
     for (var i = 0; i < pts.length - 1; i++) {
-      final seg = ((t * 6) - i).clamp(0.0, 1.0);
+      final seg = ((t * 1.15) * 6 - i).clamp(0.0, 1.0);
       if (seg <= 0) continue;
-      canvas.drawLine(pts[i], pts[i] + (pts[i + 1] - pts[i]) * seg, line);
+      final a = pts[i];
+      final b = a + (pts[i + 1] - a) * seg;
+      final shader = const LinearGradient(
+        colors: [Color(0x00000000), Color(0x553E6669), Color(0x00000000)],
+        stops: [0, .5, 1],
+      ).createShader(Rect.fromPoints(a, b));
+      canvas.drawLine(a, b, Paint()
+        ..shader = shader
+        ..strokeWidth = 0.9
+        ..strokeCap = StrokeCap.round);
     }
+
+    // ② 星点：三层柔光 + 核心实心
     for (var i = 0; i < pts.length; i++) {
-      final on = ((t * 7) - i).clamp(0.0, 1.0);
+      final on = ((t * 1.25) * 7 - i).clamp(0.0, 1.0);
       if (on <= 0) continue;
-      final r = (i == 0 ? 4.0 : 2.8) * on;
-      canvas.drawCircle(pts[i], r * 3.5,
-          Paint()..color = const Color(0xFF7FA9AD).withOpacity(.16 * on));
-      canvas.drawCircle(pts[i], r,
-          Paint()..color = const Color(0xFF2E4E50).withOpacity(.85 * on));
+      final base = 1.5 + 1.6 * _mag[i];
+      final r = base * (0.55 + 0.45 * on);
+
+      // 外圈光晕
+      canvas.drawCircle(
+        pts[i], r * 6.5,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            const Color(0xFF8FBFC2).withOpacity(.13 * on),
+            const Color(0xFF8FBFC2).withOpacity(0),
+          ]).createShader(
+              Rect.fromCircle(center: pts[i], radius: r * 6.5)),
+      );
+      // 内圈柔光
+      canvas.drawCircle(
+        pts[i], r * 2.2,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            Colors.white.withOpacity(.55 * on),
+            const Color(0xFF8FBFC2).withOpacity(0),
+          ]).createShader(
+              Rect.fromCircle(center: pts[i], radius: r * 2.2)),
+      );
+      // 核心
+      canvas.drawCircle(pts[i], r * .62,
+          Paint()..color = const Color(0xFF2B4649).withOpacity(.92 * on));
+
+      // 最亮那颗加一点十字星芒
+      if (_mag[i] >= 1.0) {
+        final tw = r * (2.4 + 0.5 * (1 - on));
+        final p = Paint()
+          ..color = Colors.white.withOpacity(.6 * on)
+          ..strokeWidth = 0.7
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(pts[i].translate(-tw, 0),
+            pts[i].translate(tw, 0), p);
+        canvas.drawLine(pts[i].translate(0, -tw),
+            pts[i].translate(0, tw), p);
+      }
     }
   }
 
