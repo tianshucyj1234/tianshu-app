@@ -8,6 +8,7 @@ import '../widgets/post_card.dart';
 import 'notices_page.dart';
 import 'post_page.dart';
 import 'search_page.dart';
+import 'root_page.dart';
 import 'media_page.dart';
 
 /// 首页：顶部大标题 + 搜索条 + 分组卡片流（参考 Coze 的留白与分组）
@@ -107,9 +108,9 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Builder(builder: (c) => _iconBtn(Icons.menu_rounded, () {
-              Scaffold.of(c).openDrawer();
-            })),
+            _iconBtn(Icons.menu_rounded, () {
+              rootScaffoldKey.currentState?.openDrawer();
+            }),
             const SizedBox(width: 12),
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
