@@ -52,6 +52,51 @@ class _PostPageState extends State<PostPage> {
     }
   }
 
+  bool _isImg(String line) {
+    final t = line.trim().toLowerCase();
+    if (!t.startsWith('http')) return false;
+    return t.endsWith('.png') || t.endsWith('.jpg') || t.endsWith('.jpeg') ||
+        t.endsWith('.gif') || t.endsWith('.webp');
+  }
+
+  Widget _renderBody(String body) {
+    final lines = body.split('\n');
+    final widgets = <Widget>[];
+    for (final line in lines) {
+      if (_isImg(line)) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(line.trim(),
+                fit: BoxFit.cover,
+                loadingBuilder: (c, child, prog) => prog == null
+                    ? child
+                    : const SizedBox(height: 120,
+                        child: Center(child: CircularProgressIndicator(
+                            strokeWidth: 2))),
+                errorBuilder: (c, e, st) => Container(
+                  height: 90,
+                  alignment: Alignment.center,
+                  color: const Color(0x11000000),
+                  child: const Text('图片加载失败',
+                      style: TextStyle(fontSize: 12)))),
+          ),
+        ));
+      } else if (line.trim().isNotEmpty) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SelectableText(line,
+              style: const TextStyle(fontSize: 14.5, height: 1.85)),
+        ));
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.post;
@@ -80,8 +125,7 @@ class _PostPageState extends State<PostPage> {
                     ]),
                   ),
                   const SizedBox(height: 20),
-                  SelectableText(p.body,
-                      style: const TextStyle(fontSize: 15, height: 1.95)),
+                  _renderBody(p.body),
                   const Divider(height: 46),
                   Text('${_replies.length} 条评论',
                       style: TextStyle(fontSize: 13,
