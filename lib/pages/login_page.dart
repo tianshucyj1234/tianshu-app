@@ -14,12 +14,13 @@ class _LoginPageState extends State<LoginPage> {
   final _user = TextEditingController();
   final _pw = TextEditingController();
   final _phone = TextEditingController();
+  final _invite = TextEditingController();
   bool _reg = false, _busy = false;
   String? _err;
 
   @override
   void dispose() {
-    _user.dispose(); _pw.dispose(); _phone.dispose();
+    _user.dispose(); _pw.dispose(); _phone.dispose(); _invite.dispose();
     super.dispose();
   }
 
@@ -34,7 +35,8 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() { _busy = true; _err = null; });
     final err = await SessionScope.of(context)
-        .login(u, p, register: _reg, phone: _phone.text.trim());
+        .login(u, p, register: _reg, phone: _phone.text.trim(),
+            invite: _invite.text.trim());
     if (!mounted) return;
     setState(() => _busy = false);
     // 登录成功由上层（_Boot）根据会话状态自动切到主界面，
@@ -104,6 +106,14 @@ class _LoginPageState extends State<LoginPage> {
                               prefixIcon: Icon(Icons.lock_outline, size: 19)),
                         ),
                         if (_reg) ...[
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _invite,
+                            decoration: const InputDecoration(
+                                labelText: '邀请码',
+                                hintText: '北斗引航',
+                                prefixIcon: Icon(Icons.vpn_key_outlined, size: 19)),
+                          ),
                           const SizedBox(height: 14),
                           TextField(
                             controller: _phone,
