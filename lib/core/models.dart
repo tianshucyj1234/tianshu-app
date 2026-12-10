@@ -7,8 +7,15 @@ class Board {
 
   static const all = <Board>[
     Board('general', '综合', '什么都能聊'),
-    Board('tech', '技术', '代码与工具'),
-    Board('share', '分享', '作品与资源'),
+    Board('tech', '技术', '代码、工具、踩坑记录'),
+    Board('ai', 'AI', '模型、提示词、Agent 实践'),
+    Board('share', '分享', '作品、资源、好物'),
+    Board('game', '游戏', '在玩的、自己做的'),
+    Board('art', '创作', '绘画、音乐、文字'),
+    Board('life', '生活', '日常、心情、求助'),
+    Board('study', '学习', '读书、课程、笔记'),
+    Board('qa', '问答', '有问题来这里'),
+    Board('feedback', '反馈', '功能建议与 bug'),
     Board('meta', '站务', '公告与规则'),
   ];
 
