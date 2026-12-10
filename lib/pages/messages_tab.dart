@@ -3,6 +3,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../widgets/post_card.dart';
+import 'chat_page.dart';
 
 class MessagesTab extends StatefulWidget {
   const MessagesTab({super.key});
@@ -68,10 +69,11 @@ class _MessagesTabState extends State<MessagesTab>
                                 style: TextStyle(fontSize: 12,
                                     color: Colors.black.withOpacity(0.4))),
                             trailing: const Icon(Icons.chevron_right, size: 18),
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('聊天界面下一批接入')));
-                            },
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ChatPage(
+                                    convId: cv.id, title: cv.name)),
+                            ),
                           ),
                         );
                       },
