@@ -52,7 +52,9 @@ class _MessagesTabState extends State<MessagesTab>
               : _convs.isEmpty
                   ? const EmptyState(title: '还没有会话',
                       hint: '聊天功能下一批接入')
-                  : ListView.separated(
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: _convs.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -78,6 +80,7 @@ class _MessagesTabState extends State<MessagesTab>
                           ),
                         );
                       },
+                    ),
                     ),
     );
   }
