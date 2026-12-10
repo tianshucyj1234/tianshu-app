@@ -14,7 +14,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2600))
+      vsync: this, duration: const Duration(milliseconds: 3800))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onDone();
     })..forward();
@@ -31,21 +31,21 @@ class _SplashPageState extends State<SplashPage>
             animation: _c,
             builder: (c, _) {
               final t = Curves.easeOutCubic.transform(_c.value);
-              final titleIn = ((t - .18) / .55).clamp(0.0, 1.0);
-              final subIn = ((t - .48) / .42).clamp(0.0, 1.0);
+              final titleIn = ((t - .22) / .50).clamp(0.0, 1.0);
+              final subIn = ((t - .55) / .40).clamp(0.0, 1.0);
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // 上方柔光：从中心扩散再收束
                   Opacity(
-                    opacity: (0.95 * (1 - t * 0.25)).clamp(0.0, 1.0),
+                    opacity: (0.78 * (1 - t * 0.3)).clamp(0.0, 1.0),
                     child: Container(
-                      width: 150 + 130 * t, height: 150 + 130 * t,
+                      width: 132 + 104 * t, height: 132 + 104 * t,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(colors: [
-                          const Color(0xFFBFE0E1).withOpacity(.92),
-                          const Color(0xFFBFE0E1).withOpacity(.35),
+                          const Color(0xFFBFE0E1).withOpacity(.80),
+                          const Color(0xFFBFE0E1).withOpacity(.28),
                           const Color(0xFFBFE0E1).withOpacity(0),
                         ]),
                       ),
