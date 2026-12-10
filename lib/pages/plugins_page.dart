@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/local_db.dart';
 import '../core/theme.dart';
+import 'market_page.dart';
+import 'market_page.dart';
 import 'dart:convert';
 import '../widgets/post_card.dart';
 
@@ -43,6 +45,12 @@ class _PluginsPageState extends State<PluginsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('插件'), actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MarketPage())),
+          icon: const Icon(Icons.storefront_outlined, size: 17),
+          label: const Text('市场', style: TextStyle(fontSize: 13)),
+        ),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
       floatingActionButton: FloatingActionButton.extended(
@@ -181,40 +189,6 @@ class _PluginsPageState extends State<PluginsPage> {
                   );
                 }),
               const SizedBox(height: 18),
-              Text('插件市场',
-                  style: TextStyle(fontSize: 12,
-                      color: Colors.black.withOpacity(0.42))),
-              const SizedBox(height: 8),
-              if (_market.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Center(child: Text('市场里还没有插件',
-                      style: TextStyle(fontSize: 13,
-                          color: Colors.black.withOpacity(0.3)))),
-                )
-              else
-                ..._market.map((p) {
-                  final m = p as Map;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: const Icon(Icons.storefront_outlined, size: 20),
-                      title: Text('${m['name'] ?? ''}'),
-                      subtitle: Text(
-                          '${m['desc'] ?? '无简介'} · ${m['installs'] ?? 0} 次安装',
-                          maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12)),
-                      trailing: TextButton(
-                        onPressed: () async {
-                          await ApiClient.post(
-                              '/api/plugins/${m['id']}/install', {});
-                          _load();
-                        },
-                        child: const Text('安装'),
-                      ),
-                    ),
-                  );
-                }),
               const SizedBox(height: 70),
             ]),
     );
