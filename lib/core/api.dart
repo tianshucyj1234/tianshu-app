@@ -32,7 +32,6 @@ class ApiClient {
         if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-  static Uri _uri(String path) => Uri.parse('$base$path');
 
   /// 依次尝试所有地址，成功一个就固定下来
   static Future<dynamic> get(String path) async {
