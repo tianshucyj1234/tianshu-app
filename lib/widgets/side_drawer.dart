@@ -10,6 +10,7 @@ import '../pages/creator_page.dart';
 import '../pages/friends_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/level_page.dart';
+import '../pages/market_page.dart';
 import '../pages/media_page.dart';
 import '../pages/my_posts_page.dart';
 import '../pages/notices_page.dart';
@@ -68,6 +69,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.auto_awesome, 'AI Agent', const AgentPage()),
                   _item(context, Icons.key_outlined, 'AI 接入', const AiSettingsPage()),
                   _item(context, Icons.extension_outlined, '插件中心', const PluginsPage()),
+                  _item(context, Icons.storefront_outlined, '插件市场', const MarketPage()),
                   ListTile(
                     dense: true,
                     visualDensity: VisualDensity.compact,
