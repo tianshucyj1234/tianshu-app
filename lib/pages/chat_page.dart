@@ -97,12 +97,17 @@ class _ChatPageState extends State<ChatPage> {
     final txt = _input.text.trim();
     if (txt.isEmpty) return;
     _input.clear();
+    // 先入队（state=1 表示待发），再尝试发送
     await LocalDb.putMessage(
-        conv: widget.convId, sender: _me, body: txt);
+        conv: widget.convId, sender: _me, body: txt, state: 1);
     await _loadLocal();
     try {
       _ch?.sink.add(jsonEncode({'body': txt}));
-    } catch (_) {}
+      await LocalDb.markSent(
+          '${widget.convId}_${_me}_${_msgs.isEmpty ? DateTime.now().millisecondsSinceEpoch : _msgs.last['ts']}');
+    } catch (_) {
+      // 没连上，留在队列里，等网络恢复由 flushOutbox 补发
+    }
   }
 
   void _toBottom() {
