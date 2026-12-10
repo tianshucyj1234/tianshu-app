@@ -10,6 +10,8 @@ import 'agent_page.dart';
 import 'ai_settings_page.dart';
 import 'notices_page.dart';
 import 'search_page.dart';
+import 'my_posts_page.dart';
+import 'upload_page.dart';
 import 'friends_page.dart';
 import 'plugins_page.dart';
 import 'workshop_page.dart';
@@ -201,14 +203,24 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     title: const Text('我的帖子'),
                     trailing: Text('$_myPosts',
                         style: TextStyle(color: Colors.black.withOpacity(0.4))),
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const MyListPage())),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.star_outline),
                     title: const Text('我的收藏'),
                     trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const MyListPage(favorites: true))),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.cloud_upload_outlined),
+                    title: const Text('上传图片 / 视频'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const UploadPage())),
                   ),
                   const Divider(height: 1),
                   ListTile(
