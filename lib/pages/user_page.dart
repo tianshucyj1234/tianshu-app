@@ -24,6 +24,8 @@ class _UserPageState extends State<UserPage> {
   bool _loading = true;
   bool _isMe = false;
   bool _sent = false;
+  bool _following = false;
+  int _followers = 0;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -45,6 +47,18 @@ class _UserPageState extends State<UserPage> {
         final p = await ApiClient.get(
             '/api/profile?name=${Uri.encodeComponent(widget.name)}');
         if (p is Map) pf = p;
+      } catch (_) {}
+      try {
+        final fs = await ApiClient.get(
+            '/api/follow/status?me=${Uri.encodeComponent(me)}'
+            '&target=${Uri.encodeComponent(widget.name)}');
+        if (fs is Map) {
+          setState(() {
+            _following = fs['following'] == true;
+            _followers = (fs['followers'] is num)
+                ? (fs['followers'] as num).toInt() : 0;
+          });
+        }
       } catch (_) {}
       final ps = await ApiClient.get('/api/posts?limit=200');
       setState(() {
@@ -98,6 +112,28 @@ class _UserPageState extends State<UserPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('打开会话失败：$e')));
+    }
+  }
+
+  Future<void> _toggleFollow() async {
+    final me = SessionScope.of(context).name ?? '';
+    if (me.isEmpty) return;
+    try {
+      final r = await ApiClient.post('/api/follow', {
+        'name': me,
+        'scope': widget.name,
+      });
+      if (r is Map) {
+        setState(() {
+          _following = r['following'] == true;
+          _followers += _following ? 1 : -1;
+          if (_followers < 0) _followers = 0;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('操作失败：$e')));
     }
   }
 
@@ -181,7 +217,8 @@ class _UserPageState extends State<UserPage> {
                                   Text('$xp 经验', style: AppText.meta),
                                 ]),
                                 const SizedBox(height: 4),
-                                Text('编号 ${no ?? '-'}', style: AppText.meta),
+                                Text('编号 ${no ?? '-'} · $_followers 粉丝',
+                                    style: AppText.meta),
                               ],
                             ),
                           ),
@@ -194,6 +231,21 @@ class _UserPageState extends State<UserPage> {
                         ],
                         const SizedBox(height: 16),
                         Row(children: [
+                          if (!_isMe) ...[
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _toggleFollow,
+                                icon: Icon(
+                                    _following
+                                        ? Icons.check
+                                        : Icons.add,
+                                    size: 17),
+                                label: Text(_following
+                                    ? '已关注' : '关注'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
                           if (!_isMe)
                             Expanded(
                               child: FilledButton.icon(
