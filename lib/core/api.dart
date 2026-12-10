@@ -53,6 +53,14 @@ class ApiClient {
     throw ApiException(_friendly(last));
   }
 
+  /// 把服务器返回的相对路径补成完整地址
+  static String mediaUrl(String p) {
+    if (p.isEmpty) return '';
+    if (p.startsWith('http')) return p;
+    if (p.startsWith('/')) return '$base$p';
+    return '$base/$p';
+  }
+
   /// 依次尝试所有地址，成功一个就固定下来
   static Future<dynamic> get(String path,
       {Map<String, String>? headers}) async {
