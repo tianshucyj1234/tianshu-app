@@ -22,6 +22,7 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   List<Post> _posts = const [];
   static List<Post> _cache = const [];
+  List<Post> _all = const [];
   bool _loading = true;
   String? _err;
 
@@ -47,13 +48,16 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         final h = await ApiClient.get('/api/hot?limit=3');
         if (h is List) setState(() => _hot = h);
       } catch (_) {}
-      var list = Post.listFrom(raw);
+      _all = Post.listFrom(raw);
+      var list = List<Post>.from(_all);
       if (_cat == '热门') {
-        list = List<Post>.from(list)
-          ..sort((a, b) => b.replies.compareTo(a.replies));
+        list.sort((a, b) => b.replies.compareTo(a.replies));
       }
       _cache = list;
-      setState(() { _posts = list; _loading = false; });
+      setState(() {
+        _posts = _filter(list);
+        _loading = false;
+      });
     } on ApiException catch (e) {
       setState(() { _err = e.message; _loading = false; });
     } catch (_) {
@@ -187,6 +191,16 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   String _cat = '全部';
+
+  List<Post> _filter(List<Post> src) {
+    if (_cat == '热门') {
+      final l = List<Post>.from(src)
+        ..sort((a, b) => b.replies.compareTo(a.replies));
+      return l;
+    }
+    if (_cat == '最新') return src;
+    return src;
+  }
   List _hot = const [];
 
   Widget _cats() {
@@ -200,10 +214,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
-              onTap: () {
-                setState(() => _cat = t);
-                _load();
-              },
+              onTap: () => setState(() => _cat = t),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 6),
