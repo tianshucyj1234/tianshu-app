@@ -45,6 +45,7 @@ class _AdminPageState extends State<AdminPage>
     final me = SessionScope.of(context).name;
     if (me == null || me.isEmpty) return;
     try {
+      await SessionScope.of(context).setAdminKey(widget.adminKey);
       await ApiClient.post('/api/admin/bind',
           {'name': me, 'scope': 'all'}, headers: _h);
       if (!mounted) return;
