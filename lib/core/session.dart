@@ -13,6 +13,12 @@ class Session extends ChangeNotifier {
   bool get ready => _ready;
   bool get loggedIn => _token != null && _token!.isNotEmpty;
 
+  Session() {
+    ApiClient.onUnauthorized = () {
+      signOut();
+    };
+  }
+
   Future<void> restore() async {
     final p = await Prefs.load();
     _token = p['token'];
