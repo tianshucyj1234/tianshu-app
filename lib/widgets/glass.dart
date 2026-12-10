@@ -17,7 +17,9 @@ class MeshWavesBackground extends StatefulWidget {
 class _MeshWavesBackgroundState extends State<MeshWavesBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(seconds: 18))..repeat();
+      vsync: this, duration: const Duration(seconds: 22))..repeat();
+  // 只在值变化超过阈值时重建，减少无谓重绘
+  double _last = -1;
 
   @override
   void dispose() { _c.dispose(); super.dispose(); }
@@ -36,13 +38,20 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
       Positioned.fill(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (c, _) => RepaintBoundary(
-            child: CustomPaint(
-              painter: _MeshPainter(_c.value, widget.dark),
-              isComplex: true,
-              willChange: true,
-            ),
-          ),
+          builder: (c, _) {
+            final v = _c.value;
+            if ((v - _last).abs() < 0.004) {
+              return const SizedBox.shrink();
+            }
+            _last = v;
+            return RepaintBoundary(
+              child: CustomPaint(
+                painter: _MeshPainter(v, widget.dark),
+                isComplex: true,
+                willChange: true,
+              ),
+            );
+          },
         ),
       ),
       Positioned.fill(child: widget.child),
