@@ -1,4 +1,5 @@
 /// 开屏动画
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/glass.dart';
 
@@ -14,10 +15,14 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 3800))
+      vsync: this, duration: const Duration(milliseconds: 2400))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onDone();
     })..forward();
+    // 兜底：最长 3.2 秒必然进入主界面，避免卡在背景
+    Timer(const Duration(milliseconds: 3200), () {
+      if (mounted) widget.onDone();
+    });
 
   @override
   void dispose() { _c.dispose(); super.dispose(); }
