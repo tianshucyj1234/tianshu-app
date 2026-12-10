@@ -8,11 +8,13 @@ class Prefs {
   static const _kDark = 'dark';
   static const _kAccent = 'accent';
   static const _kSaveData = 'saveData';
+  static const _kAdminKey = 'adminKey';
 
   static Future<Map<String, String?>> load() async {
     final sp = await SharedPreferences.getInstance();
     return {'token': sp.getString(_kToken), 'name': sp.getString(_kName),
-            'dark': sp.getString(_kDark), 'accent': sp.getString(_kAccent), 'saveData': sp.getString(_kSaveData)};
+            'dark': sp.getString(_kDark), 'accent': sp.getString(_kAccent), 'saveData': sp.getString(_kSaveData),
+            'adminKey': sp.getString(_kAdminKey)};
   }
 
   static Future<void> save(String token, String name) async {
@@ -34,6 +36,11 @@ class Prefs {
   static Future<void> setSaveData(bool v) async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString(_kSaveData, v ? '1' : '0');
+  }
+
+  static Future<void> setAdminKey(String v) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_kAdminKey, v);
   }
 
   static Future<void> clear() async {
