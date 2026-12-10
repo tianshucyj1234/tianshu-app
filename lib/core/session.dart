@@ -2,6 +2,7 @@
 import 'package:flutter/widgets.dart';
 import 'api.dart';
 import 'prefs.dart';
+import 'network.dart';
 
 /// 全局会话状态（轻量响应式，不引入第三方状态库）
 class Session extends ChangeNotifier {
@@ -9,6 +10,7 @@ class Session extends ChangeNotifier {
   String? _name;
   bool _ready = false;
   bool _dark = false;
+  final net = NetStatus();
 
   String? get token => _token;
   String? get name => _name;
@@ -20,6 +22,14 @@ class Session extends ChangeNotifier {
     ApiClient.onUnauthorized = () {
       signOut();
     };
+  }
+
+  Future<void> connectNetwork() async {
+    await net.start();
+    // 从无网恢复：把待发消息补发出去
+    net.onReconnect(() {
+      try { flushOutbox(); } catch (_) {}
+    });
   }
 
   Future<void> restore() async {
