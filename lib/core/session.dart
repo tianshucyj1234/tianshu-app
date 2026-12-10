@@ -7,10 +7,12 @@ class Session extends ChangeNotifier {
   String? _token;
   String? _name;
   bool _ready = false;
+  bool _dark = false;
 
   String? get token => _token;
   String? get name => _name;
   bool get ready => _ready;
+  bool get dark => _dark;
   bool get loggedIn => _token != null && _token!.isNotEmpty;
 
   Session() {
@@ -24,7 +26,14 @@ class Session extends ChangeNotifier {
     _token = p['token'];
     _name = p['name'];
     ApiClient.token = _token;
+    _dark = (p['dark'] == '1');
     _ready = true;
+    notifyListeners();
+  }
+
+  Future<void> toggleDark() async {
+    _dark = !_dark;
+    await Prefs.setDark(_dark);
     notifyListeners();
   }
 
