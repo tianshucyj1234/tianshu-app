@@ -10,12 +10,14 @@ class Session extends ChangeNotifier {
   String? _name;
   bool _ready = false;
   bool _dark = false;
+  String _accent = 'cyan';
   final net = NetStatus();
 
   String? get token => _token;
   String? get name => _name;
   bool get ready => _ready;
   bool get dark => _dark;
+  String get accent => _accent;
   bool get loggedIn => _token != null && _token!.isNotEmpty;
 
   Session() {
@@ -38,7 +40,14 @@ class Session extends ChangeNotifier {
     _name = p['name'];
     ApiClient.token = _token;
     _dark = (p['dark'] == '1');
+    _accent = p['accent'] ?? 'cyan';
     _ready = true;
+    notifyListeners();
+  }
+
+  Future<void> setAccent(String v) async {
+    _accent = v;
+    await Prefs.setAccent(v);
     notifyListeners();
   }
 
