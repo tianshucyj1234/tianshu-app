@@ -11,6 +11,7 @@ import 'badges_page.dart';
 import 'avatar_page.dart';
 import 'upload_page.dart';
 import 'admin_page.dart';
+import 'level_page.dart';
 import 'login_page.dart';
 
 class MeTab extends StatefulWidget {
@@ -263,6 +264,15 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                           ),
                         ),
                     ]),
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.military_tech_outlined, size: 19),
+                    title: const Text('等级与特权',
+                        style: TextStyle(fontSize: 13.5)),
+                    trailing: const Icon(Icons.chevron_right, size: 16),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const LevelPage())),
                   ),
                   ListTile(
                     dense: true,
