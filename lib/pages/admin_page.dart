@@ -1,11 +1,11 @@
-/// 管理端：审批 / 公告 / 帖子
+/// 管理端：概览 / 内容 / 公告 / 版本 / 用户 / 媒体 / 工坊
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
-import '../widgets/post_card.dart';
 import '../widgets/glass.dart';
+import '../widgets/post_card.dart';
 
-/// 管理端：版本审批 + 公告 + 帖子管理入口
 class AdminPage extends StatefulWidget {
   final String adminKey;
   const AdminPage({super.key, required this.adminKey});
@@ -13,223 +13,603 @@ class AdminPage extends StatefulWidget {
   State<AdminPage> createState() => _AdminPageState();
 }
 
-class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 3, vsync: this);
-  List _releases = [];
-  List _notices = [];
+class _AdminPageState extends State<AdminPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tab = TabController(length: 6, vsync: this);
+
   List _posts = [];
+  List _notices = [];
+  List _releases = [];
+  List _users = [];
+  List _media = [];
+  List _workshop = [];
   bool _loading = true;
+  String? _err;
+
+  Map<String, String> get _h => {'X-Deploy-Key': widget.adminKey};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bindMe());
     _load();
+  }
+
+  /// 登录管理端后，把当前账号绑定为管理员并授予「管理者」称号
+  Future<void> _bindMe() async {
+    final me = SessionScope.of(context).name;
+    if (me == null || me.isEmpty) return;
+    try {
+      await ApiClient.post('/api/admin/bind', {'name': me}, headers: _h);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('已绑定管理员身份，称号：管理者')));
+    } catch (_) {
+      // 密钥不对时不打扰用户
+    }
   }
 
   @override
   void dispose() { _tab.dispose(); super.dispose(); }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _err = null; });
     try {
-      final r = await ApiClient.get('/api/releases');
-      final n = await ApiClient.get('/api/notices');
-      final p = await ApiClient.get('/api/posts');
+      final r = await Future.wait([
+        ApiClient.get('/api/posts?limit=100'),
+        ApiClient.get('/api/notices'),
+        ApiClient.get('/api/releases'),
+        ApiClient.get('/api/users'),
+        ApiClient.get('/api/media'),
+        ApiClient.get('/api/workshop'),
+      ]);
       setState(() {
-        _releases = (r is List) ? r : [];
-        _notices = (n is List) ? n : [];
-        _posts = (p is List) ? p : [];
+        _posts = (r[0] is List) ? r[0] : [];
+        _notices = (r[1] is List) ? r[1] : [];
+        _releases = (r[2] is List) ? r[2] : [];
+        _users = (r[3] is List) ? r[3] : [];
+        _media = (r[4] is List) ? r[4] : [];
+        _workshop = (r[5] is List) ? r[5] : [];
         _loading = false;
       });
-    } catch (_) {
-      setState(() => _loading = false);
+    } on ApiException catch (e) {
+      setState(() { _err = e.message; _loading = false; });
+    } catch (e) {
+      setState(() { _err = '$e'; _loading = false; });
     }
   }
 
-  Future<void> _decide(String id, bool ok) async {
+  Future<void> _run(Future<void> Function() action, String okMsg) async {
     try {
-      await ApiClient.post(
-        '/api/releases/$id/${ok ? 'approve' : 'reject'}',
-        {},
-      );
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(okMsg)));
       _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(ok ? '已通过，到服务器执行 tsupdate 生效' : '已拒绝')));
-      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('失败：${e.message}')));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('操作失败：$e')));
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('失败：$e')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('管理端'),
-        bottom: TabBar(controller: _tab, tabs: const [
-          Tab(text: '待审版本'), Tab(text: '公告'), Tab(text: '帖子'),
-        ]),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
+          IconButton(onPressed: _load,
+              icon: const Icon(Icons.refresh, size: 20)),
         ],
+        bottom: TabBar(
+          controller: _tab,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelStyle: const TextStyle(fontSize: 13),
+          tabs: const [
+            Tab(text: '概览'),
+            Tab(text: '帖子'),
+            Tab(text: '公告'),
+            Tab(text: '版本'),
+            Tab(text: '用户'),
+            Tab(text: '审核'),
+          ],
+        ),
       ),
       body: _loading
           ? const SkeletonList(count: 3)
-          : Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-                child: GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 18, vertical: 14),
-                  child: Row(children: [
-                    _stat('待审', '${_releases.where((r) => r is Map && r['status'] == 'pending').length}'),
-                    _divider(),
-                    _stat('公告', '${_notices.length}'),
-                    _divider(),
-                    _stat('帖子', '${_posts.length}'),
-                  ]),
-                ),
-              ),
-              Expanded(
-                child: TabBarView(controller: _tab, children: [
-                  _releaseTab(), _noticeTab(), _postTab(),
+          : _err != null
+              ? ErrorState(message: _err!, onRetry: _load)
+              : TabBarView(controller: _tab, children: [
+                  _overview(),
+                  _postsTab(),
+                  _noticesTab(),
+                  _releasesTab(),
+                  _usersTab(),
+                  _reviewTab(),
                 ]),
-              ),
-            ]),
     );
   }
 
-  Widget _stat(String label, String value) {
-    return Expanded(child: Column(children: [
-      Text(value, style: const TextStyle(fontSize: 19,
-          fontWeight: FontWeight.w600, color: AppColor.ink)),
-      const SizedBox(height: 3),
-      Text(label, style: AppText.meta),
-    ]));
-  }
-
-  Widget _divider() => Container(
-      width: 1, height: 26, color: Colors.black.withOpacity(0.06),
-      margin: const EdgeInsets.symmetric(horizontal: 4));
-
-  Widget _releaseTab() {
-    final pending = _releases
-        .where((r) => r is Map && r['status'] == 'pending').toList();
-    if (pending.isEmpty) {
-      return const EmptyState(title: '没有待审版本',
-          hint: 'Agent 提交更新后会出现在这里',
-          icon: Icons.verified_outlined);
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(14),
-      itemCount: pending.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (c, i) {
-        final r = pending[i] as Map;
-        return GlassCard(
-          child: Padding(
-            padding: const EdgeInsets.all(0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('v${r['version'] ?? ''}',
-                    style: const TextStyle(fontSize: 15,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Text('${r['note'] ?? '无说明'}',
-                    style: const TextStyle(fontSize: 13, height: 1.7)),
-                const SizedBox(height: 6),
-                Text('提交者 ${r['author'] ?? ''}',
-                    style: AppText.meta),
-                const SizedBox(height: 14),
-                Row(children: [
-                  Expanded(child: OutlinedButton(
-                    onPressed: () => _decide('${r['id']}', false),
-                    child: const Text('拒绝'),
-                  )),
-                  const SizedBox(width: 10),
-                  Expanded(child: FilledButton(
-                    onPressed: () => _decide('${r['id']}', true),
-                    child: const Text('通过'),
-                  )),
-                ]),
-              ],
-            ),
+  // ── 概览 ──
+  Widget _overview() {
+    final pendingR = _releases
+        .where((r) => r is Map && '${r['status']}' == 'pending').length;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      GlassCard(
+        child: Row(children: [
+          _stat('${_users.length}', '用户'),
+          _div(''),
+          _stat('${_posts.length}', '帖子'),
+          _div(''),
+          _stat('$pendingR', '待审版本'),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      GlassCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('快捷操作', style: TextStyle(fontSize: 13.5,
+              fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            _quick('发公告', Icons.campaign_outlined, _addNotice),
+            _quick('清空公告', Icons.delete_sweep_outlined, () async {
+              for (final n in List.of(_notices)) {
+                await ApiClient.delete('/api/notices/${(n as Map)['id']}',
+                    headers: _h).catchError((_) => null);
+              }
+              _load();
+            }),
+            _quick('刷新全部', Icons.refresh, _load),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      GlassCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('危险操作', style: TextStyle(fontSize: 13.5,
+              fontWeight: FontWeight.w600, color: Color(0xFFC0392B))),
+          const SizedBox(height: 10),
+          Text('以下操作不可撤销，请谨慎',
+              style: TextStyle(fontSize: 11.5,
+                  color: Colors.black.withOpacity(.42))),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFC0392B),
+                side: const BorderSide(color: Color(0xFFC0392B))),
+            onPressed: () async {
+              final ok = await _confirm('确认清空全部数据？将删除所有帖子与公告。');
+              if (!ok) return;
+              await _run(
+                  () => ApiClient.post('/api/admin/wipe', {}, headers: _h),
+                  '已清空');
+            },
+            icon: const Icon(Icons.warning_amber_outlined, size: 17),
+            label: const Text('清空数据'),
           ),
-        );
-      },
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _stat(String v, String l) => Expanded(
+        child: Column(children: [
+          Text(v, style: const TextStyle(fontSize: 20,
+              fontWeight: FontWeight.w600)),
+          const SizedBox(height: 3),
+          Text(l, style: AppText.meta),
+        ]),
+      );
+
+  Widget _div(String _) => Container(
+      width: 1, height: 26, color: Colors.black.withOpacity(.07),
+      margin: const EdgeInsets.symmetric(horizontal: 6));
+
+  Widget _quick(String label, IconData icon, VoidCallback onTap) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: const TextStyle(fontSize: 12.5)),
     );
   }
 
-  Widget _noticeTab() {
-    if (_notices.isEmpty) {
-      return const EmptyState(title: '还没有公告', icon: Icons.campaign_outlined);
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(14),
-      itemCount: _notices.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (c, i) {
-        final n = _notices[i] as Map;
-        return Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 8),
-            title: Text('${n['title'] ?? ''}'),
-            subtitle: Text('${n['body'] ?? ''}',
-                maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5)),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, size: 18),
-              onPressed: () async {
-                try {
-                  await ApiClient.post('/api/notices/${n['id']}', {});
-                  _load();
-                } catch (_) {}
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _postTab() {
+  // ── 帖子 ──
+  Widget _postsTab() {
     if (_posts.isEmpty) {
-      return const EmptyState(title: '还没有帖子', icon: Icons.article_outlined);
+      return const EmptyState(title: '没有帖子', icon: Icons.article_outlined);
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       itemCount: _posts.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (c, i) {
         final p = _posts[i] as Map;
-        return Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 4),
-            title: Text('${p['title'] ?? ''}',
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14)),
-            subtitle: Text('${p['author'] ?? ''}',
-                style: AppText.meta),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, size: 18,
-                  color: AppColor.danger),
+        return GlassCard(
+          padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${p['title']}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text('${p['author']} · ${p['board']}',
+                      style: AppText.meta),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: '删除',
+              icon: const Icon(Icons.delete_outline, size: 19,
+                  color: Color(0xFFC0392B)),
               onPressed: () async {
-                try {
-                  await ApiClient.post('/api/posts/${p['id']}/delete', {});
-                  _load();
-                } catch (_) {}
+                final ok = await _confirm('删除这条帖子？');
+                if (!ok) return;
+                await _run(
+                    () => ApiClient.delete('/api/posts/${p['id']}',
+                        headers: _h),
+                    '已删除');
               },
             ),
-          ),
+          ]),
         );
       },
     );
+  }
+
+  // ── 公告 ──
+  Widget _noticesTab() {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      SizedBox(
+        height: 46,
+        child: FilledButton.icon(
+          onPressed: _addNotice,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('发布公告'),
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (_notices.isEmpty)
+        const EmptyState(title: '还没有公告', icon: Icons.campaign_outlined)
+      else
+        ..._notices.map((n) {
+          final m = n as Map;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${m['title']}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14,
+                              fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text('${m['body']}',
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5,
+                              color: Colors.black.withOpacity(.45))),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 19,
+                      color: Color(0xFFC0392B)),
+                  onPressed: () => _run(
+                      () => ApiClient.delete('/api/notices/${m['id']}',
+                          headers: _h),
+                      '已删除'),
+                ),
+              ]),
+            ),
+          );
+        }),
+    ]);
+  }
+
+  Future<void> _addNotice() async {
+    final t = TextEditingController();
+    final b = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('发布公告'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: t,
+              decoration: const InputDecoration(hintText: '标题')),
+          const SizedBox(height: 12),
+          TextField(controller: b, maxLines: 4,
+              decoration: const InputDecoration(hintText: '内容')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(d, true),
+              child: const Text('发布')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (t.text.trim().isEmpty) return;
+    await _run(
+        () => ApiClient.post('/api/notices',
+            {'title': t.text.trim(), 'body': b.text.trim()}, headers: _h),
+        '已发布');
+  }
+
+  // ── 版本 ──
+  Widget _releasesTab() {
+    if (_releases.isEmpty) {
+      return const EmptyState(title: '没有版本提案',
+          hint: 'AI Agent 提交的更新会出现在这里',
+          icon: Icons.rocket_launch_outlined);
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _releases.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (c, i) {
+        final r = _releases[i] as Map;
+        final pending = '${r['status']}' == 'pending';
+        return GlassCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('${r['version']}',
+                  style: const TextStyle(fontSize: 15,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(width: 8),
+              Text(pending ? '待审' : '${r['status']}', style: AppText.meta),
+            ]),
+            const SizedBox(height: 8),
+            Text('${r['note'] ?? ''}',
+                maxLines: 3, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, height: 1.6,
+                    color: Colors.black.withOpacity(.5))),
+            if (pending) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _run(
+                        () => ApiClient.post('/api/releases/${r['id']}/reject',
+                            {}, headers: _h),
+                        '已拒绝'),
+                    child: const Text('拒绝'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => _run(
+                        () => ApiClient.post('/api/releases/${r['id']}/approve',
+                            {}, headers: _h),
+                        '已通过'),
+                    child: const Text('通过'),
+                  ),
+                ),
+              ]),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+
+  // ── 用户 ──
+  Widget _usersTab() {
+    if (_users.isEmpty) {
+      return const EmptyState(title: '没有用户', icon: Icons.people_outline);
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _users.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (c, i) {
+        final u = _users[i] as Map;
+        return GlassCard(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: const Color(0xFFDCEBEC),
+              child: Text('${u['name']}'.characters.first,
+                  style: const TextStyle(fontSize: 13,
+                      color: Color(0xFF2E4E50))),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${u['name']}', style: const TextStyle(fontSize: 14)),
+                  Text('${u['xp'] ?? 0} 经验 · 编号 ${u['no'] ?? '-'}',
+                      style: AppText.meta),
+                ],
+              ),
+            ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_horiz, size: 18),
+              onSelected: (v) async {
+                if (v == 'xp') {
+                  final c = TextEditingController(text: '100');
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      title: Text('给 ${u['name']} 加经验'),
+                      content: TextField(controller: c,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(hintText: '数量')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(d, false),
+                            child: const Text('取消')),
+                        FilledButton(onPressed: () => Navigator.pop(d, true),
+                            child: const Text('加')),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  final n = int.tryParse(c.text.trim()) ?? 0;
+                  if (n == 0) return;
+                  await _run(
+                      () => ApiClient.post('/api/users/xp',
+                          {'name': u['name'], 'delta': n}, headers: _h),
+                      '已加 $n 经验');
+                } else if (v == 'title') {
+                  final c = TextEditingController(text: 'scholar');
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      title: Text('设置 ${u['name']} 的称号'),
+                      content: TextField(controller: c,
+                          decoration: const InputDecoration(
+                              hintText: 'founder/admin/scholar/artist/legend/newbie')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(d, false),
+                            child: const Text('取消')),
+                        FilledButton(onPressed: () => Navigator.pop(d, true),
+                            child: const Text('设置')),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  await _run(
+                      () => ApiClient.post('/api/profile', {
+                            'name': u['name'],
+                            'avatar': '',
+                            'bio': '',
+                            'title': c.text.trim(),
+                          }, headers: _h),
+                      '称号已设置');
+                } else if (v == 'unbind') {
+                  final ok = await _confirm('解绑 ${u['name']} 的手机号？');
+                  if (!ok) return;
+                  await _run(
+                      () => ApiClient.post('/api/admin/unbind',
+                          {'name': u['name']}, headers: _h),
+                      '已解绑');
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'xp', child: Text('加经验')),
+                PopupMenuItem(value: 'title', child: Text('设称号')),
+                PopupMenuItem(value: 'unbind', child: Text('解绑手机')),
+              ],
+            ),
+          ]),
+        );
+      },
+    );
+  }
+
+  // ── 审核（媒体 + 工坊）──
+  Widget _reviewTab() {
+    final mp = _media
+        .where((m) => m is Map && '${m['status']}' == 'pending').toList();
+    final wp = _workshop
+        .where((w) => w is Map && '${w['status']}' == 'pending').toList();
+    if (mp.isEmpty && wp.isEmpty) {
+      return const EmptyState(title: '没有待审内容',
+          icon: Icons.fact_check_outlined);
+    }
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      if (mp.isNotEmpty) ...[
+        Text('媒体（${mp.length}）', style: AppText.section),
+        const SizedBox(height: 10),
+        ...mp.map((m) {
+          final x = m as Map;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(children: [
+                Expanded(child: Text('${x['kind']} · ${x['author']}',
+                    style: const TextStyle(fontSize: 13.5))),
+                TextButton(
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/media/${x['id']}/review',
+                          {'ok': false}, headers: _h),
+                      '已拒绝'),
+                  child: const Text('拒绝'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/media/${x['id']}/review',
+                          {'ok': true}, headers: _h),
+                      '已通过'),
+                  child: const Text('通过'),
+                ),
+              ]),
+            ),
+          );
+        }),
+      ],
+      if (wp.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text('作品（${wp.length}）', style: AppText.section),
+        const SizedBox(height: 10),
+        ...wp.map((w) {
+          final x = w as Map;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(children: [
+                Expanded(child: Text('${x['name']} · ${x['author']}',
+                    style: const TextStyle(fontSize: 13.5))),
+                TextButton(
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/workshop/${x['id']}/review',
+                          {'ok': false}, headers: _h),
+                      '已拒绝'),
+                  child: const Text('拒绝'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/workshop/${x['id']}/review',
+                          {'ok': true}, headers: _h),
+                      '已通过'),
+                  child: const Text('通过'),
+                ),
+              ]),
+            ),
+          );
+        }),
+      ],
+    ]);
+  }
+
+  Future<bool> _confirm(String msg) async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        content: Text(msg),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(d, true),
+              child: const Text('确定')),
+        ],
+      ),
+    );
+    return r == true;
   }
 }
