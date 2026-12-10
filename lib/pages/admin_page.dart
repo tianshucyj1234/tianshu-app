@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
+import '../widgets/glass.dart';
 
 /// 管理端：版本审批 + 公告 + 帖子管理入口
 class AdminPage extends StatefulWidget {
@@ -77,13 +78,42 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       ),
       body: _loading
           ? const SkeletonList(count: 3)
-          : TabBarView(controller: _tab, children: [
-              _releaseTab(),
-              _noticeTab(),
-              _postTab(),
+          : Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                child: GlassCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 18, vertical: 14),
+                  child: Row(children: [
+                    _stat('待审', '${_releases.where((r) => r is Map && r['status'] == 'pending').length}'),
+                    _divider(),
+                    _stat('公告', '${_notices.length}'),
+                    _divider(),
+                    _stat('帖子', '${_posts.length}'),
+                  ]),
+                ),
+              ),
+              Expanded(
+                child: TabBarView(controller: _tab, children: [
+                  _releaseTab(), _noticeTab(), _postTab(),
+                ]),
+              ),
             ]),
     );
   }
+
+  Widget _stat(String label, String value) {
+    return Expanded(child: Column(children: [
+      Text(value, style: const TextStyle(fontSize: 19,
+          fontWeight: FontWeight.w600, color: AppColor.ink)),
+      const SizedBox(height: 3),
+      Text(label, style: AppText.meta),
+    ]));
+  }
+
+  Widget _divider() => Container(
+      width: 1, height: 26, color: Colors.black.withOpacity(0.06),
+      margin: const EdgeInsets.symmetric(horizontal: 4));
 
   Widget _releaseTab() {
     final pending = _releases
@@ -99,9 +129,9 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (c, i) {
         final r = pending[i] as Map;
-        return Card(
+        return GlassCard(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
