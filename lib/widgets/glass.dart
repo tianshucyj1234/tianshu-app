@@ -26,8 +26,11 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
       Positioned.fill(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (c, _) => CustomPaint(
-            painter: _MeshPainter(_c.value),
+          builder: (c, _) => ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: CustomPaint(
+              painter: _MeshPainter(_c.value),
+            ),
           ),
         ),
       ),
@@ -40,13 +43,13 @@ class _MeshPainter extends CustomPainter {
   final double t;
   _MeshPainter(this.t);
 
-  // 色块：青灰系，柔软纱幔感
+  // 每一块：中心、半径、颜色、透明度、相位
   static const _blobs = [
-    (0.28, 0.22, 0.62, Color(0xFF9EC7C9), 0.38),  // 淡青
-    (0.72, 0.35, 0.55, Color(0xFFB9D2CE), 0.30),  // 灰绿
-    (0.45, 0.70, 0.68, Color(0xFFCBDCDC), 0.34),  // 雾青
-    (0.82, 0.78, 0.48, Color(0xFFA8C4C6), 0.26),  // 深一点的青
-    (0.15, 0.85, 0.52, Color(0xFFD5E3E1), 0.30),  // 近白
+    (0.22, 0.18, 0.66, Color(0xFF9FC7C9), 0.42, 0.0),
+    (0.78, 0.28, 0.60, Color(0xFFB4D0CD), 0.38, 1.4),
+    (0.50, 0.55, 0.74, Color(0xFFC8DCDA), 0.34, 2.7),
+    (0.18, 0.82, 0.58, Color(0xFFAFC9C8), 0.30, 4.1),
+    (0.86, 0.80, 0.54, Color(0xFFBCD5D2), 0.32, 5.3),
   ];
 
   @override
@@ -58,7 +61,7 @@ class _MeshPainter extends CustomPainter {
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFFEEF4F4), Color(0xFFE2ECEC), Color(0xFFF4F7F6)],
+          colors: [Color(0xFFEFF5F5), Color(0xFFE4EEEE), Color(0xFFF6F8F7)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
@@ -66,27 +69,52 @@ class _MeshPainter extends CustomPainter {
 
     for (var i = 0; i < _blobs.length; i++) {
       final b = _blobs[i];
-      final cx = w * (b.$1 + 0.09 * math.sin(phase * 0.30 + i * 1.7));
-      final cy = h * (b.$2 + 0.07 * math.cos(phase * 0.24 + i * 2.3));
+      final cx = w * (b.$1 + 0.085 * math.sin(phase * 0.28 + b.$6));
+      final cy = h * (b.$2 + 0.065 * math.cos(phase * 0.22 + b.$6 * 1.3));
       final r = math.max(w, h) * b.$3;
 
-      // 柔性色块（大范围径向渐变，边缘全透明 → 像一团雾）
+      // 不规则轮廓：半径按角度做三组正弦扰动
+      final path = Path();
+      const steps = 72;
+      for (var k = 0; k <= steps; k++) {
+        final a = k / steps * math.pi * 2;
+        final wob =
+            1 +
+            0.16 * math.sin(a * 3 + phase * 0.5 + b.$6) +
+            0.09 * math.sin(a * 5 - phase * 0.35 + b.$6 * 2) +
+            0.05 * math.cos(a * 7 + phase * 0.7);
+        final x = cx + math.cos(a) * r * wob * 1.22;
+        final y = cy + math.sin(a) * r * wob * 0.72;
+        if (k == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      path.close();
+
+      // 玻璃质：内浓外透 + 边缘半透明
       final paint = Paint()
         ..shader = RadialGradient(
           colors: [
             b.$4.withOpacity(b.$5),
-            b.$4.withOpacity(b.$5 * 0.45),
+            b.$4.withOpacity(b.$5 * 0.55),
+            b.$4.withOpacity(b.$5 * 0.18),
             b.$4.withOpacity(0),
           ],
-          stops: const [0, .45, 1],
-        ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
+          stops: const [0, .42, .78, 1],
+        ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r * 1.3));
 
-      // 竖向拉伸，形成“波浪褶皱”而不是圆
-      canvas.save();
-      canvas.translate(cx, cy);
-      canvas.scale(1.35, 0.78);
-      canvas.drawCircle(Offset.zero, r, paint);
-      canvas.restore();
+      canvas.drawPath(path, paint);
+
+      // 边缘高光：一条极淡的描边，像玻璃反光
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1
+          ..color = Colors.white.withOpacity(0.32),
+      );
     }
   }
 
