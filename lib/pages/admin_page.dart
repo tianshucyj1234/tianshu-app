@@ -176,6 +176,7 @@ class _AdminPageState extends State<AdminPage>
               }
               _load();
             }),
+            _quick('发起活动', Icons.event_available_outlined, _addEvent),
             _quick('刷新全部', Icons.refresh, _load),
           ]),
         ]),
@@ -207,6 +208,52 @@ class _AdminPageState extends State<AdminPage>
         ]),
       ),
     ]);
+  }
+
+  Future<void> _addEvent() async {
+    final t = TextEditingController();
+    final d = TextEditingController();
+    final p = TextEditingController(text: '线上');
+    final cap = TextEditingController(text: '0');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('发起活动'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: t,
+                decoration: const InputDecoration(hintText: '活动标题')),
+            const SizedBox(height: 10),
+            TextField(controller: d, maxLines: 3,
+                decoration: const InputDecoration(hintText: '活动说明')),
+            const SizedBox(height: 10),
+            TextField(controller: p,
+                decoration: const InputDecoration(hintText: '地点（线上/线下）')),
+            const SizedBox(height: 10),
+            TextField(controller: cap, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                    hintText: '人数上限（0 = 不限）')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('发布')),
+        ],
+      ),
+    );
+    if (ok != true || t.text.trim().isEmpty) return;
+    await _run(
+        () => ApiClient.post('/api/events', {
+              'title': t.text.trim(),
+              'desc': d.text.trim(),
+              'place': p.text.trim(),
+              'start_ts': 0,
+              'end_ts': 0,
+              'cap': int.tryParse(cap.text.trim()) ?? 0,
+            }, headers: _h),
+        '活动已发布');
   }
 
   Widget _stat(String v, String l) => Expanded(
