@@ -1,4 +1,5 @@
 /// 应用入口：会话恢复、主题、全局背景、启动页
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'core/session.dart';
 import 'core/api.dart';
@@ -35,6 +36,7 @@ class TianshuApp extends StatelessWidget {
           // 全局静态渐变背景：所有页面共用一层
           builder: (ctx, child) => MeshWavesBackground(
             dark: Theme.of(ctx).brightness == Brightness.dark,
+            accent: session.accent,
             child: child ?? const SizedBox.shrink(),
           ),
           home: _Boot(session: session),
@@ -59,6 +61,10 @@ class _BootState extends State<_Boot> {
     super.initState();
     // 开屏期间预热数据，减少进入首页后的等待
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch());
+    // 硬兜底：4 秒后无论如何进入主内容
+    Timer(const Duration(seconds: 4), () {
+      if (mounted && _splash) setState(() => _splash = false);
+    });
   }
 
   Future<void> _prefetch() async {
