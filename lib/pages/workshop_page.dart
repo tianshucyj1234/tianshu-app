@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'game_page.dart';
+import 'agent_page.dart';
 
 class WorkshopPage extends StatefulWidget {
   const WorkshopPage({super.key});
@@ -40,6 +41,12 @@ class _WorkshopPageState extends State<WorkshopPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('创意工坊'), actions: [
+        IconButton(
+          tooltip: '让 AI 帮你找作品',
+          icon: const Icon(Icons.auto_awesome, size: 19),
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AgentPage())),
+        ),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
       body: _loading
