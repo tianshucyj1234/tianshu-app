@@ -15,15 +15,25 @@ class PostPage extends StatefulWidget {
 
 class _PostPageState extends State<PostPage> {
   List<Reply> _replies = const [];
+  int _views = 0;
   bool _loading = true;
   bool _sending = false;
   final _input = TextEditingController();
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); _load(); _loadViews(); }
 
   @override
   void dispose() { _input.dispose(); super.dispose(); }
+
+  Future<void> _loadViews() async {
+    try {
+      final j = await ApiClient.get('/api/posts/${widget.post.id}');
+      if (j is Map && j['views'] is num) {
+        setState(() => _views = (j['views'] as num).toInt());
+      }
+    } catch (_) {}
+  }
 
   Future<void> _load() async {
     try {
@@ -130,7 +140,8 @@ class _PostPageState extends State<PostPage> {
                         child: Text(p.author.characters.first,
                             style: const TextStyle(fontSize: 10))),
                       const SizedBox(width: 8),
-                      Text('${p.author} · ${timeAgo(p.ts)}',
+                      Text('${p.author} · ${timeAgo(p.ts)}'
+                      '${_views > 0 ? ' · $_views 次浏览' : ''}',
                           style: TextStyle(fontSize: 12,
                               color: Colors.black.withOpacity(0.45))),
                     ]),
