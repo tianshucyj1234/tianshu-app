@@ -4,6 +4,8 @@ import 'boards_tab.dart';
 import 'home_tab.dart';
 import 'me_tab.dart';
 import 'agent_page.dart';
+import '../core/session.dart';
+import '../core/api.dart';
 import '../widgets/glass.dart';
 import 'messages_tab.dart';
 
@@ -15,22 +17,80 @@ class RootPage extends StatefulWidget {
 
 class _RootPageState extends State<RootPage> {
   int _index = 0;
+  int _unread = 0;
 
   final List<Widget> _pages = const [
     HomeTab(), BoardsTab(), MessagesTab(), AgentPage(), MeTab(),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadUnread());
+  }
+
+  Future<void> _loadUnread() async {
+    try {
+      final me = SessionScope.of(context).name;
+      if (me == null || me.isEmpty) return;
+      final j = await ApiClient.get('/api/convs');
+      if (!mounted) return;
+      var n = 0;
+      if (j is List) {
+        for (final c in j) {
+          final v = (c as Map)['unread'];
+          if (v is num) n += v.toInt();
+        }
+      }
+      setState(() => _unread = n);
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: MeshWavesBackground(
-        child: IndexedStack(index: _index, children: _pages),
-      ),
+      body: Column(children: [
+        OfflineBanner(),
+        Expanded(child: IndexedStack(index: _index, children: _pages)),
+      ]),
       bottomNavigationBar: GlassNavBar(
         index: _index,
-        onSelect: (i) => setState(() => _index = i),
+        badges: {2: _unread},
+        onSelect: (i) {
+          setState(() => _index = i);
+          if (i == 2) _loadUnread();
+        },
       ),
+    );
+  }
+}
+
+
+/// 无网时的顶部提示条
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final net = SessionScope.of(context).net;
+    return AnimatedBuilder(
+      animation: net,
+      builder: (c, _) {
+        if (net.online) return const SizedBox.shrink();
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(16,
+              MediaQuery.of(context).padding.top + 6, 16, 8),
+          color: const Color(0xFFFFF4E5),
+          child: const Row(children: [
+            Icon(Icons.wifi_off, size: 15, color: Color(0xFFB26A00)),
+            SizedBox(width: 8),
+            Expanded(child: Text('当前没有网络，恢复后会自动补发未发送的内容',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFFB26A00)))),
+          ]),
+        );
+      },
     );
   }
 }
