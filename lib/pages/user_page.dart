@@ -21,6 +21,7 @@ class _UserPageState extends State<UserPage> {
   Map? _user;
   Map? _profile;
   List<Post> _posts = const [];
+  List _comments = const [];
   bool _loading = true;
   bool _isMe = false;
   bool _sent = false;
@@ -58,6 +59,13 @@ class _UserPageState extends State<UserPage> {
             _followers = (fs['followers'] is num)
                 ? (fs['followers'] as num).toInt() : 0;
           });
+        }
+      } catch (_) {}
+      try {
+        final cs = await ApiClient.get(
+            '/api/user/comments?name=${Uri.encodeComponent(widget.name)}');
+        if (cs is List) {
+          setState(() => _comments = cs);
         }
       } catch (_) {}
       final ps = await ApiClient.get('/api/posts?limit=200');
@@ -273,6 +281,36 @@ class _UserPageState extends State<UserPage> {
                     MedalRow(ids: badgeList),
                   ],
                   const SizedBox(height: 20),
+                  if (_comments.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text('他的评论（${_comments.length}）', style: AppText.section),
+                    const SizedBox(height: 10),
+                    ..._comments.take(10).map((c) {
+                      final m = c as Map;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: GlassCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${m['body'] ?? ''}',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 13, height: 1.6,
+                                      color: Colors.black.withOpacity(.65))),
+                              const SizedBox(height: 6),
+                              Text('来自「${m['post_title'] ?? '已删除的帖子'}」',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.meta),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                  const SizedBox(height: 18),
                   Text('他发的帖子（${_posts.length}）', style: AppText.section),
                   const SizedBox(height: 10),
                   if (_posts.isEmpty)
