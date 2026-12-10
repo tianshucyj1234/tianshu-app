@@ -1,3 +1,4 @@
+/// 板块列表与板块内帖子
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
