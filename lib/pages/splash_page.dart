@@ -15,7 +15,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 3000));
+      vsync: this, duration: const Duration(milliseconds: 3200));
 
   @override
   void initState() {
@@ -25,7 +25,7 @@ class _SplashPageState extends State<SplashPage>
     });
     _c.forward();
     // 兜底：最长 3.2 秒必然进入主界面，避免卡在背景
-    Timer(const Duration(milliseconds: 3800), () {
+    Timer(const Duration(milliseconds: 4000), () {
       if (mounted) widget.onDone();
     });
   }
@@ -49,9 +49,11 @@ class _SplashPageState extends State<SplashPage>
                 children: [
                   // 上方柔光：从中心扩散再收束
                   Opacity(
-                    opacity: (0.78 * (1 - t * 0.3)).clamp(0.0, 1.0),
-                    child: Container(
-                      width: 132 + 104 * t, height: 132 + 104 * t,
+                    opacity: (0.80 * (1 - t * 0.28)).clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: 1 + 0.06 * (1 - t),
+                      child: Container(
+                      width: 132 + 118 * t, height: 132 + 118 * t,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(colors: [
@@ -59,6 +61,7 @@ class _SplashPageState extends State<SplashPage>
                           const Color(0xFFBFE0E1).withOpacity(.28),
                           const Color(0xFFBFE0E1).withOpacity(0),
                         ]),
+                      ),
                       ),
                     ),
                   ),
