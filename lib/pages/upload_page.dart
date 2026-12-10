@@ -27,11 +27,16 @@ class _UploadPageState extends State<UploadPage> {
   Future<void> _pick(String kind) async {
     setState(() { _err = null; _result = null; _kind = kind; });
     try {
+      final net = SessionScope.of(context).net;
+      final cellular = net.cellular;
       final f = kind == 'image'
           ? await _picker.pickImage(source: ImageSource.gallery,
-              imageQuality: 88, maxWidth: 2400)
+              // 移动数据下自动降清晰度 + 缩尺寸，省流量
+              imageQuality: cellular ? 72 : 88,
+              maxWidth: cellular ? 1600 : 2400)
           : await _picker.pickVideo(source: ImageSource.gallery,
-              maxDuration: const Duration(minutes: 10));
+              maxDuration: Duration(
+                  minutes: SessionScope.of(context).net.cellular ? 2 : 10));
       if (f == null) return;
       setState(() => _file = File(f.path));
     } catch (e) {
@@ -51,14 +56,14 @@ class _UploadPageState extends State<UploadPage> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (_) => AlertDialog(
-            title: const Text('正在使用移动数据'),
-            content: Text('这个文件约 ${mb.toStringAsFixed(1)}MB，'
-                '上传会消耗同等流量。\n建议连上 WiFi 再传。'),
+            title: const Text('移动数据上传'),
+            content: Text('文件约 ${mb.toStringAsFixed(1)}MB。\n'
+                '已自动压缩画质，流量约 ${mb.toStringAsFixed(1)}MB。'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(context, false),
-                  child: const Text('等 WiFi')),
+                  child: const Text('先不发')),
               FilledButton(onPressed: () => Navigator.pop(context, true),
-                  child: const Text('继续上传')),
+                  child: const Text('发送')),
             ],
           ),
         );
@@ -86,8 +91,7 @@ class _UploadPageState extends State<UploadPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('上传')),
-      body: MeshWavesBackground(
-        child: ListView(padding: const EdgeInsets.all(18), children: [
+      body: ListView(padding: const EdgeInsets.all(18), children: [
           Builder(builder: (c) {
             final net = SessionScope.of(c).net;
             if (!net.cellular) return const SizedBox.shrink();
@@ -102,7 +106,7 @@ class _UploadPageState extends State<UploadPage> {
                 Icon(Icons.signal_cellular_alt, size: 16,
                     color: Color(0xFFB26A00)),
                 SizedBox(width: 8),
-                Expanded(child: Text('当前为移动数据，上传会消耗流量',
+                Expanded(child: Text('移动数据模式 · 已自动压缩画质省流量',
                     style: TextStyle(fontSize: 12,
                         color: Color(0xFFB26A00)))),
               ]),
@@ -200,7 +204,6 @@ class _UploadPageState extends State<UploadPage> {
             ),
           ],
         ]),
-      ),
-    );
+      );
   }
 }
