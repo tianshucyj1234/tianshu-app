@@ -36,6 +36,9 @@ jobs:
           grep -q 'android.permission.INTERNET' $M || \
             sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
           grep -n 'INTERNET' $M
+          grep -q 'usesCleartextTraffic' $M || \
+            sed -i 's|<application|<application android:usesCleartextTraffic="true"|' $M
+          grep -n 'usesCleartextTraffic' $M
 
       - name: 还原自写源码
         run: |
