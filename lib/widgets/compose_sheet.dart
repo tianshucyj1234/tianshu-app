@@ -28,16 +28,19 @@ class _ComposeSheetState extends State<ComposeSheet> {
   Future<void> _addImage() async {
     final me = SessionScope.of(context).name ?? '访客';
     try {
-      final f = await _picker.pickImage(
-          source: ImageSource.gallery, imageQuality: 80, maxWidth: 1600);
-      if (f == null) return;
+      // 支持一次选多张（最多 9 张）
+      final files = await _picker.pickMultiImage(
+          imageQuality: 80, maxWidth: 1600, limit: 9);
+      if (files.isEmpty) return;
       setState(() => _uploading = true);
-      final url = await ApiClient.uploadMedia(File(f.path), me);
-      setState(() {
-        _uploading = false;
-        _preview.add(url);
-        _body.text = '${_body.text}\n$url\n';
-      });
+      for (final f in files) {
+        final url = await ApiClient.uploadMedia(File(f.path), me);
+        setState(() {
+          _preview.add(url);
+          _body.text = '${_body.text}\n$url\n';
+        });
+      }
+      setState(() => _uploading = false);
     } catch (e) {
       setState(() => _uploading = false);
       if (mounted) {
@@ -147,7 +150,7 @@ class _ComposeSheetState extends State<ComposeSheet> {
                 ? const SizedBox(width: 14, height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.image_outlined, size: 17),
-            label: Text(_uploading ? '上传中…' : '插入图片',
+            label: Text(_uploading ? '上传中…' : '插入图片（可多选）',
                 style: const TextStyle(fontSize: 12.5)),
           ),
         ),
