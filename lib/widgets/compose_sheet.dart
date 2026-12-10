@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import '../core/api.dart';
+import '../core/models.dart';
+
+class ComposeSheet extends StatefulWidget {
+  final String defaultBoard;
+  const ComposeSheet({super.key, this.defaultBoard = 'general'});
+
+  @override
+  State<ComposeSheet> createState() => _ComposeSheetState();
+}
+
+class _ComposeSheetState extends State<ComposeSheet> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  late String _board = widget.defaultBoard;
+  bool _busy = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final t = _title.text.trim();
+    if (t.length < 2) { setState(() => _err = '标题至少 2 个字'); return; }
+    setState(() { _busy = true; _err = null; });
+    try {
+      await ApiClient.post('/api/posts', {
+        'board': _board, 'title': t,
+        'body': _body.text.trim().isEmpty ? t : _body.text.trim(),
+      });
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      setState(() { _busy = false; _err = e.message; });
+    } catch (_) {
+      setState(() { _busy = false; _err = '发布失败'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 18, right: 18, top: 18,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 18,
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          const Text('发新帖', style: TextStyle(fontSize: 16,
+              fontWeight: FontWeight.w600)),
+          const Spacer(),
+          TextButton(onPressed: () => Navigator.pop(context),
+              child: const Text('取消')),
+        ]),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 6, children: Board.all.map((b) =>
+          ChoiceChip(
+            label: Text(b.name),
+            selected: _board == b.id,
+            onSelected: (_) => setState(() => _board = b.id),
+          )).toList()),
+        const SizedBox(height: 14),
+        TextField(controller: _title, maxLength: 80,
+            decoration: const InputDecoration(
+                labelText: '标题', hintText: '一句话说清主题')),
+        TextField(controller: _body, maxLines: 6,
+            decoration: const InputDecoration(
+                labelText: '正文', hintText: '可以留空，默认用标题',
+                alignLabelWithHint: true)),
+        if (_err != null) ...[
+          const SizedBox(height: 8),
+          Text(_err!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+        ],
+        const SizedBox(height: 14),
+        SizedBox(width: double.infinity, height: 48,
+          child: FilledButton(
+            onPressed: _busy ? null : _send,
+            child: Text(_busy ? '发布中…' : '发布'),
+          )),
+      ]),
+    );
+  }
+}
