@@ -5,6 +5,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../pages/admin_page.dart';
 import '../pages/agent_page.dart';
+import '../pages/ai_memory_page.dart';
 import '../pages/ai_settings_page.dart';
 import '../pages/creator_page.dart';
 import '../pages/drafts_page.dart';
@@ -13,6 +14,7 @@ import '../pages/friends_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/level_page.dart';
 import '../pages/events_page.dart';
+import '../pages/follow_page.dart';
 import '../pages/library_page.dart';
 import '../pages/points_market_page.dart';
 import '../pages/market_page.dart';
@@ -74,9 +76,11 @@ class SideDrawer extends StatelessWidget {
                       const MyListPage(favorites: true)),
                   _item(context, Icons.inbox_outlined, '收件箱', const InboxPage()),
                   _item(context, Icons.people_outline, '好友', const FriendsPage()),
+                  _item(context, Icons.person_search_outlined, '关注', const FollowPage()),
                   _group('工具'),
                   _item(context, Icons.auto_awesome, 'AI Agent', const AgentPage()),
                   _item(context, Icons.key_outlined, 'AI 接入', const AiSettingsPage()),
+                  _item(context, Icons.psychology_outlined, 'AI 记忆', const AiMemoryPage()),
                   _item(context, Icons.extension_outlined, '插件中心', const PluginsPage()),
                   _item(context, Icons.storefront_outlined, '插件市场', const MarketPage()),
                   _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
