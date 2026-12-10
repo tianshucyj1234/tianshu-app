@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'search_page.dart';
 import 'user_page.dart';
 
 class PostPage extends StatefulWidget {
@@ -50,6 +51,16 @@ class _PostPageState extends State<PostPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  List<String> _tagsOf(String body) {
+    final out = <String>[];
+    final re = RegExp(r'#([\u4e00-\u9fa5A-Za-z0-9_]{1,20})');
+    for (final m in re.allMatches(body)) {
+      final t = m.group(1)!;
+      if (!out.contains(t)) out.add(t);
+    }
+    return out;
   }
 
   bool _isImg(String line) {
@@ -126,6 +137,28 @@ class _PostPageState extends State<PostPage> {
                   ),
                   const SizedBox(height: 20),
                   _renderBody(p.body),
+                  if (_tagsOf(p.body).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(
+                        spacing: 8, runSpacing: 8,
+                        children: _tagsOf(p.body).map((t) => GestureDetector(
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) =>
+                                  SearchPage(initialQuery: t))),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCEBEC),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text('#$t', style: const TextStyle(
+                                fontSize: 11.5, color: Color(0xFF2E4E50))),
+                          ),
+                        )).toList(),
+                      ),
+                    ),
                   const Divider(height: 46),
                   Text('${_replies.length} 条评论',
                       style: TextStyle(fontSize: 13,
