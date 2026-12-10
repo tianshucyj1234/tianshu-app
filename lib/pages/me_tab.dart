@@ -3,6 +3,8 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
+import '../widgets/badges.dart';
+import '../widgets/glass.dart';
 import 'level_page.dart';
 import 'agent_page.dart';
 import 'ai_settings_page.dart';
@@ -23,6 +25,10 @@ class MeTab extends StatefulWidget {
 class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
   UserLite? _user;
   int _myPosts = 0;
+  bool _signed = false;
+  int _streak = 0;
+  String _title = 'newbie';
+  List<String> _medals = const [];
   bool _loading = true;
 
   @override
@@ -43,7 +49,26 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
       }
       final ps = await ApiClient.get('/api/posts');
       final mine = Post.listFrom(ps).where((p) => p.author == me).length;
-      setState(() { _user = hit; _myPosts = mine; _loading = false; });
+      final ck = await ApiClient.get('/api/checkin/status?name=${Uri.encodeComponent(me)}');
+      String title = 'newbie';
+      List<String> medals = [];
+      try {
+        final pf = await ApiClient.get('/api/profile?name=${Uri.encodeComponent(me)}');
+        if (pf is Map) {
+          title = '${pf['title'] ?? 'newbie'}';
+          final b = pf['badges'];
+          if (b is String) medals = b.split(',').where((x) => x.isNotEmpty).toList();
+          if (b is List) medals = b.map((x) => '$x').toList();
+        }
+      } catch (_) {}
+      setState(() {
+        _user = hit; _myPosts = mine; _loading = false;
+        _title = title; _medals = medals;
+        if (ck is Map) {
+          _signed = ck['signed'] == true;
+          _streak = (ck['streak'] is num) ? (ck['streak'] as num).toInt() : 0;
+        }
+      });
     } catch (_) {
       setState(() => _loading = false);
     }
@@ -100,16 +125,74 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                         Text(name, style: const TextStyle(fontSize: 18,
                             fontWeight: FontWeight.w600)),
                         const SizedBox(height: 6),
+                        Row(children: [
+                          TitleChip(title: _title),
+                          const SizedBox(width: 8),
+                          Text('${_user?.xp ?? 0} 经验',
+                              style: TextStyle(fontSize: 12,
+                                  color: Colors.black.withOpacity(0.45))),
+                        ]),
+                        const SizedBox(height: 6),
                         Text(
-                          '经验 ${_user?.xp ?? 0} · 编号 ${_user?.no ?? '-'} · 发过 $_myPosts 帖',
-                          style: TextStyle(fontSize: 12.5,
-                              color: Colors.black.withOpacity(0.45)),
+                          '编号 ${_user?.no ?? '-'} · 发过 $_myPosts 帖 · 连续签到 $_streak 天',
+                          style: TextStyle(fontSize: 11.5,
+                              color: Colors.black.withOpacity(0.4)),
                         ),
                       ],
                     )),
                   ]),
                 ),
               ),
+              const SizedBox(height: 14),
+              GlassCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Text('勋章墙',
+                          style: TextStyle(fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black.withOpacity(0.6))),
+                      const Spacer(),
+                      Text('${_medals.length} 枚', style: AppText.meta),
+                    ]),
+                    const SizedBox(height: 14),
+                    MedalRow(ids: _medals),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(height: 48,
+                child: FilledButton(
+                  onPressed: _signed ? null : () async {
+                    final me = SessionScope.of(context).name ?? '';
+                    try {
+                      final r = await ApiClient.post('/api/checkin', {'name': me});
+                      if (r is Map) {
+                        setState(() {
+                          _signed = true;
+                          _streak = (r['streak'] is num)
+                              ? (r['streak'] as num).toInt() : _streak;
+                        });
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(r['already'] == true
+                                  ? '今天已经签过了'
+                                  : '签到成功 · 经验 +${r['gained']}')));
+                        }
+                      }
+                      _load();
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('签到失败：$e')));
+                      }
+                    }
+                  },
+                  child: Text(_signed
+                      ? '今天已签到 · 连续 $_streak 天'
+                      : '签到领经验'),
+                )),
               const SizedBox(height: 14),
               Card(
                 child: Column(children: [
