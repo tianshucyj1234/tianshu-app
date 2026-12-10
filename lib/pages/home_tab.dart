@@ -135,7 +135,9 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                   builder: (_) => const SearchPage()));
             }),
           ]),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          _cats(),
+          const SizedBox(height: 12),
           GestureDetector(
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SearchPage())),
@@ -158,6 +160,40 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _cat = '全部';
+
+  Widget _cats() {
+    const items = ['全部', '精华', '热门', '最新', '悬赏'];
+    return SizedBox(
+      height: 34,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: items.map((t) {
+          final on = _cat == t;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => setState(() => _cat = t),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: on ? AppColor.ink : Colors.white.withOpacity(.75),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: on
+                      ? AppColor.ink : Colors.black.withOpacity(.06)),
+                ),
+                child: Text(t, style: TextStyle(fontSize: 12.5,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                    color: on ? Colors.white : AppColor.inkSoft)),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
