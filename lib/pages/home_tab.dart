@@ -1,6 +1,7 @@
 /// 首页：大标题 + 卡片流
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/session.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/compose_sheet.dart';
@@ -32,8 +33,16 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   Future<void> _load() async {
     setState(() { _loading = true; _err = null; });
     try {
-      final raw = await ApiClient.get('/api/posts');
-      setState(() { _posts = Post.listFrom(raw); _loading = false; });
+      final me = SessionScope.of(context).name ?? '';
+      final raw = await ApiClient.get(_cat == '关注' && me.isNotEmpty
+          ? '/api/posts?follow=${Uri.encodeComponent(me)}'
+          : '/api/posts');
+      var list = Post.listFrom(raw);
+      if (_cat == '热门') {
+        list = List<Post>.from(list)
+          ..sort((a, b) => b.replies.compareTo(a.replies));
+      }
+      setState(() { _posts = list; _loading = false; });
     } on ApiException catch (e) {
       setState(() { _err = e.message; _loading = false; });
     } catch (_) {
@@ -167,7 +176,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   String _cat = '全部';
 
   Widget _cats() {
-    const items = ['全部', '精华', '热门', '最新', '悬赏'];
+    const items = ['关注', '全部', '热门', '最新'];
     return SizedBox(
       height: 34,
       child: ListView(
@@ -177,7 +186,10 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
-              onTap: () => setState(() => _cat = t),
+              onTap: () {
+                setState(() => _cat = t);
+                _load();
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 6),
