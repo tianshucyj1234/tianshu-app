@@ -178,6 +178,12 @@ class _BountiesPageState extends State<BountiesPage> {
           ? const SkeletonList(count: 3)
           : Column(children: [
               Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text('接单后 7 天未采纳，积分自动判给接单者',
+                    style: TextStyle(fontSize: 11,
+                        color: Colors.black.withOpacity(.4))),
+              ),
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                 child: Row(children: [
                   GlassCard(
