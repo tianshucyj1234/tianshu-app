@@ -8,7 +8,8 @@ import 'post_page.dart';
 import 'user_page.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  final String initialQuery;
+  const SearchPage({super.key, this.initialQuery = ''});
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
