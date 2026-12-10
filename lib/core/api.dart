@@ -33,6 +33,25 @@ class ApiClient {
       };
 
 
+  /// DELETE（可带额外头，如管理密钥）
+  static Future<dynamic> delete(String path,
+      {Map<String, String>? headers}) async {
+    Object? last;
+    for (final b in [base, ..._bases.where((x) => x != base)]) {
+      try {
+        final r = await http
+            .delete(Uri.parse('$b$path'),
+                headers: {..._headers, ...?headers})
+            .timeout(_timeout);
+        base = b;
+        return _decode(r);
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw ApiException(_friendly(last));
+  }
+
   /// 依次尝试所有地址，成功一个就固定下来
   static Future<dynamic> get(String path) async {
     Object? last;
@@ -54,7 +73,8 @@ class ApiClient {
     throw ApiException(_friendly(last));
   }
 
-  static Future<dynamic> post(String path, Map<String, dynamic> body) async {
+  static Future<dynamic> post(String path, Map<String, dynamic> body,
+      {Map<String, String>? headers}) async {
     Object? last;
     final order = [base, ..._bases.where((b) => b != base)];
     for (final b in order) {
@@ -62,7 +82,8 @@ class ApiClient {
         try {
           final r = await http
               .post(Uri.parse('$b$path'),
-                  headers: _headers, body: jsonEncode(body))
+                  headers: {..._headers, ...?headers},
+                  body: jsonEncode(body))
               .timeout(const Duration(seconds: 20));
           base = b;
           return _decode(r);
