@@ -8,62 +8,74 @@ import '../core/theme.dart';
 class MeshWavesBackground extends StatelessWidget {
   final Widget child;
   final bool dark;
-  const MeshWavesBackground({super.key, required this.child, this.dark = false});
+  final String accent;
+  const MeshWavesBackground({
+    super.key, required this.child, this.dark = false, this.accent = 'cyan',
+  });
 
-  // 静态青灰渐变（无动画 → 不闪烁、不卡顿）
-  static const _light = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFF4F8F8),
-      Color(0xFFE6EFEF),
-      Color(0xFFDEE9EA),
-      Color(0xFFF1F6F5),
-    ],
-    stops: [0.0, 0.42, 0.74, 1.0],
-  );
+  // 哑光金属：低饱和 + 三段明暗（像拉丝面板反光）
+  static const _palettes = <String, List<Color>>{
+    'cyan': [Color(0xFFF3F7F7), Color(0xFFE3EDED), Color(0xFFD6E4E5), Color(0xFFEFF4F3)],
+    'ink':  [Color(0xFFF4F5F5), Color(0xFFE6E8E9), Color(0xFFD8DCDE), Color(0xFFF0F2F2)],
+    'moss': [Color(0xFFF4F7F3), Color(0xFFE6EEE4), Color(0xFFD9E5D7), Color(0xFFF0F5EE)],
+    'clay': [Color(0xFFF8F5F2), Color(0xFFEDE4DC), Color(0xFFE1D6CC), Color(0xFFF5EFE9)],
+    'sand': [Color(0xFFF7F6F3), Color(0xFFECE9E2), Color(0xFFE0DCD2), Color(0xFFF3F1EB)],
+  };
 
-  static const _darkG = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF223031),
-      Color(0xFF1C2A2B),
-      Color(0xFF253435),
-      Color(0xFF1B2829),
-    ],
-    stops: [0.0, 0.42, 0.74, 1.0],
-  );
+  static const _darkPalettes = <String, List<Color>>{
+    'cyan': [Color(0xFF253233), Color(0xFF1B2829), Color(0xFF223030), Color(0xFF1A2627)],
+    'ink':  [Color(0xFF2A2E2F), Color(0xFF1F2324), Color(0xFF262B2C), Color(0xFF1D2122)],
+    'moss': [Color(0xFF26302A), Color(0xFF1B241F), Color(0xFF232D27), Color(0xFF1A231E)],
+    'clay': [Color(0xFF2F2925), Color(0xFF241F1B), Color(0xFF2A2420), Color(0xFF211C19)],
+    'sand': [Color(0xFF2C2B27), Color(0xFF21201D), Color(0xFF282722), Color(0xFF1E1D1A)],
+  };
 
   @override
   Widget build(BuildContext context) {
+    final colors = (dark ? _darkPalettes : _palettes)[accent]
+        ?? (dark ? _darkPalettes['cyan']! : _palettes['cyan']!);
+
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: dark ? _darkG : _light),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+          stops: const [0.0, 0.36, 0.72, 1.0],
+        ),
+      ),
       child: Stack(children: [
-        // 一层柔光，让它有"玻璃底"的层次（静态，不耗性能）
+        // 金属高光带（哑光：低透明度、大范围）
         Positioned(
-          top: -120, left: -80,
+          top: -160, left: -60, right: -60,
           child: Container(
-            width: 320, height: 320,
+            height: 340,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [
-                const Color(0xFF9FC7C9).withOpacity(dark ? .18 : .28),
-                const Color(0xFF9FC7C9).withOpacity(0),
-              ]),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withOpacity(dark ? .05 : .55),
+                  Colors.white.withOpacity(0),
+                ],
+              ),
             ),
           ),
         ),
+        // 底部暗角，增加"金属板"的体积感
         Positioned(
-          bottom: -140, right: -90,
+          bottom: 0, left: 0, right: 0,
           child: Container(
-            width: 360, height: 360,
+            height: 260,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [
-                const Color(0xFFB4D0CD).withOpacity(dark ? .16 : .24),
-                const Color(0xFFB4D0CD).withOpacity(0),
-              ]),
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [
+                  const Color(0xFF5E8A8D).withOpacity(dark ? .10 : .07),
+                  Colors.transparent,
+                ],
+              ),
             ),
           ),
         ),
