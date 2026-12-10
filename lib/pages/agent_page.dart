@@ -121,7 +121,24 @@ class _AgentPageState extends State<AgentPage> {
                       ...list.map((t) => ListTile(
                         dense: true,
                         leading: const Icon(Icons.build_outlined, size: 18),
-                        title: Text('${t['name']}'),
+                        title: Row(children: [
+                          Text('${t['name']}',
+                              style: const TextStyle(fontSize: 13.5)),
+                          if (t['admin_only'] == true) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFC0392B).withOpacity(.10),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('管理员',
+                                  style: TextStyle(fontSize: 9,
+                                      color: Color(0xFFC0392B))),
+                            ),
+                          ],
+                        ]),
                         subtitle: Text('${t['desc']}',
                             style: const TextStyle(fontSize: 12)),
                       )),
