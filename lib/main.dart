@@ -24,6 +24,8 @@ class TianshuApp extends StatelessWidget {
         title: '天枢论坛',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        darkTheme: buildDarkTheme(),
+        themeMode: session.dark ? ThemeMode.dark : ThemeMode.light,
         home: _Boot(session: session),
       ),
     );
