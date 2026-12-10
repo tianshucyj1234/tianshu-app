@@ -66,6 +66,14 @@ class _SplashPageState extends State<SplashPage>
                       ),
                     ),
                   ),
+                  // 上方：北斗七星逐颗点亮 + 连线
+                  SizedBox(
+                    height: 150,
+                    child: CustomPaint(
+                      painter: DashConstellation(titleIn),
+                      size: const Size(double.infinity, 150),
+                    ),
+                  ),
                   Transform.translate(
                     offset: Offset(0, 44 * (1 - titleIn)),
                     child: Opacity(
@@ -96,4 +104,44 @@ class _SplashPageState extends State<SplashPage>
       ),
     );
   }
+}
+
+/// 北斗七星：按进度逐颗亮起并连线
+class DashConstellation extends CustomPainter {
+  final double t;
+  DashConstellation(this.t);
+
+  static const _pts = [
+    Offset(0.06, 0.72), Offset(0.22, 0.58), Offset(0.38, 0.52),
+    Offset(0.52, 0.44), Offset(0.68, 0.30), Offset(0.82, 0.36),
+    Offset(0.95, 0.20),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = _pts
+        .map((o) => Offset(o.dx * size.width, o.dy * size.height))
+        .toList();
+    final line = Paint()
+      ..color = const Color(0xFF3E6669).withOpacity(.28 * t)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i < pts.length - 1; i++) {
+      final seg = ((t * 6) - i).clamp(0.0, 1.0);
+      if (seg <= 0) continue;
+      canvas.drawLine(pts[i], pts[i] + (pts[i + 1] - pts[i]) * seg, line);
+    }
+    for (var i = 0; i < pts.length; i++) {
+      final on = ((t * 7) - i).clamp(0.0, 1.0);
+      if (on <= 0) continue;
+      final r = (i == 0 ? 4.0 : 2.8) * on;
+      canvas.drawCircle(pts[i], r * 3.5,
+          Paint()..color = const Color(0xFF7FA9AD).withOpacity(.16 * on));
+      canvas.drawCircle(pts[i], r,
+          Paint()..color = const Color(0xFF2E4E50).withOpacity(.85 * on));
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashConstellation old) => old.t != t;
 }
