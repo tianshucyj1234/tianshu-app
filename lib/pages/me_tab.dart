@@ -7,6 +7,8 @@ import '../core/theme.dart';
 import '../widgets/badges.dart';
 import '../widgets/glass.dart';
 import 'root_page.dart';
+import 'badges_page.dart';
+import 'upload_page.dart';
 import 'admin_page.dart';
 import 'login_page.dart';
 
@@ -109,9 +111,31 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Row(children: [
-                    CircleAvatar(radius: 30,
-                      child: Text(name.isEmpty ? '?' : name.characters.first,
-                          style: const TextStyle(fontSize: 22))),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const UploadPage())),
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        CircleAvatar(radius: 30,
+                          backgroundColor: const Color(0xFFDCEBEC),
+                          child: Text(
+                              name.isEmpty ? '?' : name.characters.first,
+                              style: const TextStyle(fontSize: 22,
+                                  color: Color(0xFF2E4E50)))),
+                        Positioned(right: -2, bottom: -2,
+                          child: Container(
+                            width: 20, height: 20,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF3E6669),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 1.5),
+                            ),
+                            child: const Icon(Icons.camera_alt,
+                                size: 11, color: Colors.white),
+                          ),
+                        ),
+                      ]),
+                    ),
                     const SizedBox(width: 16),
                     Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,6 +163,8 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
               ),
               const SizedBox(height: 14),
               GlassCard(
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BadgesPage())),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
