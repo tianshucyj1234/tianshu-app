@@ -41,7 +41,7 @@ class _ChatPageState extends State<ChatPage> {
       if (!mounted) return;
       try {
         final remote = await ApiClient.get(
-            '/api/chat?conv=${Uri.encodeComponent(widget.convId)}');
+            '/api/chat/${Uri.encodeComponent(widget.convId)}');
         if (remote is List && remote.length != _msgs.length) {
           await _loadLocal();
     // 打开会话即标记已读（服务端记时间戳）
