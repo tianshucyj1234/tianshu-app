@@ -86,9 +86,16 @@ class _BootState extends State<_Boot> {
     }
     return AnimatedBuilder(
       animation: widget.session,
-      builder: (_, __) => widget.session.loggedIn
-          ? const RootPage()
-          : const LoginPage(),
+      builder: (_, __) {
+        // 会话未就绪时给个过渡，避免出现"只有背景"的空屏
+        if (!widget.session.ready) {
+          return const Center(
+              child: CircularProgressIndicator(strokeWidth: 2));
+        }
+        return widget.session.loggedIn
+            ? const RootPage()
+            : const LoginPage();
+      },
     );
   }
 }
