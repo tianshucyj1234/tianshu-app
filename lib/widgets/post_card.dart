@@ -1,3 +1,4 @@
+/// 帖子卡片、骨架屏、空态、错误态
 import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
