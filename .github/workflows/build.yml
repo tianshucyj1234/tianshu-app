@@ -42,34 +42,20 @@ jobs:
 
       - name: 关闭 release lint（规避 AGP lint 崩溃）
         run: |
-          for F in android/app/build.gradle android/app/build.gradle.kts; do
-            [ -f "$F" ] || continue
-            if grep -q "lint {" "$F"; then continue; fi
+          F=android/app/build.gradle
+          [ -f "$F" ] || F=android/app/build.gradle.kts
+          echo "using $F"
+          if grep -q "lintOptions\|lint {" "$F"; then
+            echo "already patched"
+          else
             if echo "$F" | grep -q kts; then
-              python3 - "$F" <<'PYEOF'
-import sys,re
-p=sys.argv[1]; s=open(p).read()
-s=s.replace("android {", "android {
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
-    }", 1)
-open(p,'w').write(s)
-PYEOF
+              sed -i '0,/^android {/s//android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }/' "$F"
             else
-              python3 - "$F" <<'PYEOF'
-import sys
-p=sys.argv[1]; s=open(p).read()
-s=s.replace("android {", "android {
-    lintOptions {
-        checkReleaseBuilds false
-        abortOnError false
-    }", 1)
-open(p,'w').write(s)
-PYEOF
+              sed -i '0,/^android {/s//android {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }/' "$F"
             fi
-            echo "patched $F"
-          done
+            echo "patched"
+          fi
+          head -20 "$F"
 
       - name: 还原自写源码
         run: |
