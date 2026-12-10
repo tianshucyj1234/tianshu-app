@@ -212,6 +212,23 @@ class _AgentPageState extends State<AgentPage> {
                   Text('它会自己调工具、查资料、给结论',
                       style: TextStyle(fontSize: 12.5,
                           color: Colors.black.withOpacity(0.32))),
+                  const SizedBox(height: 26),
+                  Text('快捷指令',
+                      style: TextStyle(fontSize: 12,
+                          color: Colors.black.withOpacity(0.4))),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    '查一下论坛有多少用户',
+                    '服务器磁盘还剩多少',
+                    '最近 5 篇帖子讲什么',
+                    '搜一下和 AI 有关的帖子',
+                  ].map((t) => ActionChip(
+                    label: Text(t, style: const TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      _input.text = t;
+                      _run();
+                    },
+                  )).toList()),
                 ])),
               ],
               if (_history.isNotEmpty && _answer == null) ...[
