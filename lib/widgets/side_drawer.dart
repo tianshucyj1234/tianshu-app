@@ -12,6 +12,7 @@ import '../pages/tasks_page.dart';
 import '../pages/friends_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/level_page.dart';
+import '../pages/library_page.dart';
 import '../pages/market_page.dart';
 import '../pages/media_page.dart';
 import '../pages/my_posts_page.dart';
