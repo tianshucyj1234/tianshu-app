@@ -70,7 +70,6 @@ class Reply {
     author: '${j['author'] ?? '?'}',
     body: '${j['body'] ?? ''}',
     ts: (j['ts'] is num) ? (j['ts'] as num).toInt() : null,
-    pinned: j['pinned'] == 1 || j['pinned'] == true,
   );
 
   static List<Reply> listFrom(dynamic raw) {
