@@ -143,9 +143,7 @@ class GlassBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
+      child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
           decoration: BoxDecoration(
             color: mine
@@ -160,7 +158,6 @@ class GlassBubble extends StatelessWidget {
           child: Text(text,
               style: TextStyle(fontSize: 14.5, height: 1.6,
                   color: mine ? Colors.white : AppColor.ink)),
-        ),
       ),
     );
   }
@@ -189,9 +186,7 @@ class GlassNavBar extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
+      child: Container(
           padding: EdgeInsets.fromLTRB(10, 6, 10, 6 + bottom * .5),
           decoration: BoxDecoration(
             color: dark
@@ -279,7 +274,6 @@ class GlassNavBar extends StatelessWidget {
             }),
           ),
         ),
-      ),
     );
   }
 }
