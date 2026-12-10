@@ -212,7 +212,7 @@ class _UserPageState extends State<UserPage> {
                             backgroundColor: const Color(0xFFDCEBEC),
                             backgroundImage: avatar.isEmpty
                                 ? null
-                                : NetworkImage(avatar),
+                                : NetworkImage(ApiClient.mediaUrl(avatar)),
                             child: avatar.isEmpty
                                 ? Text(
                                     name.isEmpty ? '?' : name.characters.first,
