@@ -40,65 +40,53 @@ class _MeshPainter extends CustomPainter {
   final double t;
   _MeshPainter(this.t);
 
+  // 色块：青灰系，柔软纱幔感
+  static const _blobs = [
+    (0.28, 0.22, 0.62, Color(0xFF9EC7C9), 0.38),  // 淡青
+    (0.72, 0.35, 0.55, Color(0xFFB9D2CE), 0.30),  // 灰绿
+    (0.45, 0.70, 0.68, Color(0xFFCBDCDC), 0.34),  // 雾青
+    (0.82, 0.78, 0.48, Color(0xFFA8C4C6), 0.26),  // 深一点的青
+    (0.15, 0.85, 0.52, Color(0xFFD5E3E1), 0.30),  // 近白
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
 
-    // ① 青灰渐变底
     canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFEAF2F2),
-            Color(0xFFDDE9EA),
-            Color(0xFFF1F6F5),
-          ],
-          stops: [0, .55, 1],
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFFEEF4F4), Color(0xFFE2ECEC), Color(0xFFF4F7F6)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
     final phase = t * math.pi * 2;
 
-    // ② 两团缓慢游走的柔光（像纱在飘）
-    for (var i = 0; i < 2; i++) {
-      final cx = w * (.30 + .25 * math.sin(phase * .35 + i * 2.1));
-      final cy = h * (.35 + .22 * math.cos(phase * .28 + i * 1.6));
-      final r = math.max(w, h) * (.42 + .06 * i);
-      canvas.drawCircle(
-        Offset(cx, cy), r,
-        Paint()
-          ..shader = RadialGradient(colors: [
-            const Color(0xFF9FC4C6).withOpacity(i == 0 ? .22 : .16),
-            const Color(0xFF9FC4C6).withOpacity(0),
-          ]).createShader(Rect.fromCircle(
-              center: Offset(cx, cy), radius: r)),
-      );
-    }
+    for (var i = 0; i < _blobs.length; i++) {
+      final b = _blobs[i];
+      final cx = w * (b.$1 + 0.09 * math.sin(phase * 0.30 + i * 1.7));
+      final cy = h * (b.$2 + 0.07 * math.cos(phase * 0.24 + i * 2.3));
+      final r = math.max(w, h) * b.$3;
 
-    // ③ 网格点阵（两层，错相，柔和起伏）
-    _dots(canvas, w, h, phase, gap: 26, alpha: .30, seed: 0, amp: 3.4);
-    _dots(canvas, w, h, phase + 1.7, gap: 52, alpha: .16, seed: 9, amp: 2.2);
-  }
+      // 柔性色块（大范围径向渐变，边缘全透明 → 像一团雾）
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            b.$4.withOpacity(b.$5),
+            b.$4.withOpacity(b.$5 * 0.45),
+            b.$4.withOpacity(0),
+          ],
+          stops: const [0, .45, 1],
+        ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
 
-  void _dots(Canvas canvas, double w, double h, double phase,
-      {required double gap, required double alpha,
-       required int seed, required double amp}) {
-    final paint = Paint()..color = const Color(0xFF6C9295).withOpacity(alpha);
-    for (double y = -gap; y < h + gap; y += gap) {
-      for (double x = -gap; x < w + gap; x += gap) {
-        final nx = x / w, ny = y / h;
-        final wave =
-            math.sin(nx * 4.6 + phase + seed) * amp +
-            math.cos(ny * 3.8 - phase * .82 + seed) * amp * .8 +
-            math.sin((nx + ny) * 2.9 + phase * .55) * amp * .5;
-        final dx = x + wave;
-        final dy = y + wave * .62;
-        final r = 0.9 + (math.sin(nx * 6.5 + phase) + 1) * .42;
-        canvas.drawCircle(Offset(dx, dy), r, paint);
-      }
+      // 竖向拉伸，形成“波浪褶皱”而不是圆
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.scale(1.35, 0.78);
+      canvas.drawCircle(Offset.zero, r, paint);
+      canvas.restore();
     }
   }
 
