@@ -215,6 +215,13 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                         builder: (_) => const MyListPage(favorites: true))),
                   ),
                   const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.dark_mode_outlined),
+                    title: const Text('深色模式'),
+                    value: session.dark,
+                    onChanged: (_) => session.toggleDark(),
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.cloud_upload_outlined),
                     title: const Text('上传图片 / 视频'),
