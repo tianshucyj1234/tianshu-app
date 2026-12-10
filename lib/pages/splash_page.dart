@@ -26,8 +26,7 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: MeshWavesBackground(
-        child: Center(
+      body: Center(
           child: AnimatedBuilder(
             animation: _c,
             builder: (c, _) {
@@ -78,7 +77,6 @@ class _SplashPageState extends State<SplashPage>
               );
             },
           ),
-        ),
       ),
     );
   }
