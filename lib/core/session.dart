@@ -1,0 +1,72 @@
+import 'package:flutter/foundation.dart';
+import 'api.dart';
+import 'prefs.dart';
+
+/// 全局会话状态（轻量响应式，不引入第三方状态库）
+class Session extends ChangeNotifier {
+  String? _token;
+  String? _name;
+  bool _ready = false;
+
+  String? get token => _token;
+  String? get name => _name;
+  bool get ready => _ready;
+  bool get loggedIn => _token != null && _token!.isNotEmpty;
+
+  Future<void> restore() async {
+    final p = await Prefs.load();
+    _token = p['token'];
+    _name = p['name'];
+    ApiClient.token = _token;
+    _ready = true;
+    notifyListeners();
+  }
+
+  Future<void> signIn(String token, String name) async {
+    _token = token;
+    _name = name;
+    ApiClient.token = token;
+    await Prefs.save(token, name);
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    _token = null;
+    _name = null;
+    ApiClient.token = null;
+    await Prefs.clear();
+    notifyListeners();
+  }
+
+  /// 用账号密码登录 / 注册
+  Future<String?> login(String user, String pw, {bool register = false,
+      String phone = ''}) async {
+    try {
+      final j = await ApiClient.post(
+        register ? '/api/auth/register' : '/api/auth/login',
+        {'name': user, 'pw': pw, if (register) 'phone': phone},
+      );
+      if (j is Map && j['token'] != null) {
+        await signIn('${j['token']}', '${j['name'] ?? user}');
+        return null;
+      }
+      return '登录失败';
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (e) {
+      return '网络错误';
+    }
+  }
+}
+
+/// 通过 InheritedWidget 暴露给子组件
+class SessionScope extends InheritedNotifier<Session> {
+  const SessionScope({super.key, required Session session, required super.child})
+      : super(notifier: session);
+
+  static Session of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<SessionScope>();
+    assert(scope != null, 'SessionScope 未挂载');
+    return scope!.notifier!;
+  }
+}
