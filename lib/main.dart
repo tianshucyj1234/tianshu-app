@@ -31,7 +31,7 @@ class TianshuApp extends StatelessWidget {
           theme: buildTheme(session.accent),
           darkTheme: buildDarkTheme(),
           themeMode: session.dark ? ThemeMode.dark : ThemeMode.light,
-          // 全局动态背景：所有页面共用一层
+          // 全局静态渐变背景：所有页面共用一层
           builder: (ctx, child) => MeshWavesBackground(
             dark: Theme.of(ctx).brightness == Brightness.dark,
             child: child ?? const SizedBox.shrink(),
