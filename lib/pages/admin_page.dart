@@ -13,6 +13,9 @@ class AdminPage extends StatefulWidget {
   State<AdminPage> createState() => _AdminPageState();
 }
 
+const adminSectionStyle = TextStyle(fontSize: 12, height: 1.4,
+    letterSpacing: .6, fontWeight: FontWeight.w600, color: Color(0x8A000000));
+
 class _AdminPageState extends State<AdminPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tab = TabController(length: 6, vsync: this);
@@ -526,7 +529,7 @@ class _AdminPageState extends State<AdminPage>
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (mp.isNotEmpty) ...[
-        Text('媒体（${mp.length}）', style: AppText.section),
+        Text('媒体（${mp.length}）', style: adminSectionStyle),
         const SizedBox(height: 10),
         ...mp.map((m) {
           final x = m as Map;
@@ -561,7 +564,7 @@ class _AdminPageState extends State<AdminPage>
       ],
       if (wp.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('作品（${wp.length}）', style: AppText.section),
+        Text('作品（${wp.length}）', style: adminSectionStyle),
         const SizedBox(height: 10),
         ...wp.map((w) {
           final x = w as Map;
