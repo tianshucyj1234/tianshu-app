@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'game_page.dart';
+import 'creator_page.dart';
 import 'agent_page.dart';
 
 class WorkshopPage extends StatefulWidget {
@@ -40,6 +41,12 @@ class _WorkshopPageState extends State<WorkshopPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CreatorPage())),
+        icon: const Icon(Icons.upload_file, size: 18),
+        label: const Text('上传作品'),
+      ),
       appBar: AppBar(title: const Text('创意工坊'), actions: [
         IconButton(
           tooltip: '让 AI 帮你找作品',
