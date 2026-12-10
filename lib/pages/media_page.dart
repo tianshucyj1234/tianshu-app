@@ -79,7 +79,7 @@ class _MediaPageState extends State<MediaPage> {
               ? ErrorState(message: _err!, onRetry: _load)
               : shown.isEmpty
                   ? const EmptyState(title: '还没有内容',
-                      hint: '去网页版上传图片或视频',
+                      hint: '点右下角「上传」发图片或视频',
                       icon: Icons.perm_media_outlined)
                   : RefreshIndicator(
                       onRefresh: _load,
