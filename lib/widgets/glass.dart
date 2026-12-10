@@ -29,15 +29,15 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
       Positioned.fill(
         child: ColoredBox(
           color: widget.dark
-              ? const Color(0xFF10191A)
-              : const Color(0xFFEFF5F5),
+              ? const Color(0xFF1E2A2B)
+              : const Color(0xFFF1F5F5),
         ),
       ),
       Positioned.fill(
         child: AnimatedBuilder(
           animation: _c,
           builder: (c, _) => ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
             child: CustomPaint(
               painter: _MeshPainter(_c.value, widget.dark),
             ),
@@ -56,11 +56,11 @@ class _MeshPainter extends CustomPainter {
 
   // 每一块：中心、半径、颜色、透明度、相位
   static const _blobs = [
-    (0.22, 0.18, 0.66, Color(0xFF9FC7C9), 0.42, 0.0),
-    (0.78, 0.28, 0.60, Color(0xFFB4D0CD), 0.38, 1.4),
-    (0.50, 0.55, 0.74, Color(0xFFC8DCDA), 0.34, 2.7),
-    (0.18, 0.82, 0.58, Color(0xFFAFC9C8), 0.30, 4.1),
-    (0.86, 0.80, 0.54, Color(0xFFBCD5D2), 0.32, 5.3),
+    (0.22, 0.18, 0.70, Color(0xFF8FBFC2), 0.52, 0.0),
+    (0.78, 0.28, 0.64, Color(0xFFA6C9C6), 0.46, 1.4),
+    (0.50, 0.55, 0.78, Color(0xFFB9D2D0), 0.42, 2.7),
+    (0.18, 0.82, 0.62, Color(0xFF9CC2C1), 0.40, 4.1),
+    (0.86, 0.80, 0.58, Color(0xFFAED0CD), 0.38, 5.3),
   ];
 
   @override
@@ -73,8 +73,8 @@ class _MeshPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: dark
-              ? const [Color(0xFF0E1617), Color(0xFF121C1D), Color(0xFF0B1213)]
-              : const [Color(0xFFEFF5F5), Color(0xFFE4EEEE), Color(0xFFF6F8F7)],
+              ? const [Color(0xFF1E2A2B), Color(0xFF253233), Color(0xFF1B2627)]
+              : const [Color(0xFFF2F6F6), Color(0xFFE3EDED), Color(0xFFF7F9F8)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
