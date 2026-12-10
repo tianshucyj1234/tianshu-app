@@ -1,10 +1,11 @@
-/// 应用入口：会话恢复、主题、启动页
+/// 应用入口：会话恢复、主题、全局背景、启动页
 import 'package:flutter/material.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'pages/login_page.dart';
 import 'pages/root_page.dart';
 import 'pages/splash_page.dart';
+import 'widgets/glass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,13 +23,21 @@ class TianshuApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SessionScope(
       session: session,
-      child: MaterialApp(
-        title: '天枢论坛',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(session.accent),
-        darkTheme: buildDarkTheme(),
-        themeMode: session.dark ? ThemeMode.dark : ThemeMode.light,
-        home: _Boot(session: session),
+      child: AnimatedBuilder(
+        animation: session,
+        builder: (_, __) => MaterialApp(
+          title: '天枢论坛',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(session.accent),
+          darkTheme: buildDarkTheme(),
+          themeMode: session.dark ? ThemeMode.dark : ThemeMode.light,
+          // 全局动态背景：所有页面共用一层
+          builder: (ctx, child) => MeshWavesBackground(
+            dark: Theme.of(ctx).brightness == Brightness.dark,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: _Boot(session: session),
+        ),
       ),
     );
   }
