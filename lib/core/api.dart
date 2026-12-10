@@ -1,0 +1,76 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+/// 统一错误类型
+class ApiException implements Exception {
+  final int? code;
+  final String message;
+  ApiException(this.message, [this.code]);
+  @override
+  String toString() => message;
+}
+
+/// 轻量 HTTP 客户端：超时、重试、错误归一化
+class ApiClient {
+  static const String base = 'https://www.tianshucyj.top:8443';
+  static String? token;
+
+  static const _timeout = Duration(seconds: 15);
+  static const _retry = 2;
+
+  static Map<String, String> get _headers => {
+        'Content-Type': 'application/json; charset=utf-8',
+        if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+  static Uri _uri(String path) => Uri.parse('$base$path');
+
+  static Future<dynamic> get(String path) async {
+    Object? last;
+    for (var i = 0; i <= _retry; i++) {
+      try {
+        final r = await http.get(_uri(path), headers: _headers).timeout(_timeout);
+        return _decode(r);
+      } catch (e) {
+        last = e;
+        await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
+      }
+    }
+    throw ApiException(_friendly(last));
+  }
+
+  static Future<dynamic> post(String path, Map<String, dynamic> body) async {
+    Object? last;
+    for (var i = 0; i <= _retry; i++) {
+      try {
+        final r = await http
+            .post(_uri(path), headers: _headers, body: jsonEncode(body))
+            .timeout(const Duration(seconds: 20));
+        return _decode(r);
+      } catch (e) {
+        last = e;
+        await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
+      }
+    }
+    throw ApiException(_friendly(last));
+  }
+
+  static dynamic _decode(http.Response r) {
+    final text = utf8.decode(r.bodyBytes);
+    dynamic data;
+    try { data = text.isEmpty ? null : jsonDecode(text); } catch (_) { data = text; }
+    if (r.statusCode >= 200 && r.statusCode < 300) return data;
+    final msg = (data is Map && data['detail'] != null)
+        ? '${data['detail']}'
+        : '请求失败（${r.statusCode}）';
+    throw ApiException(msg, r.statusCode);
+  }
+
+  static String _friendly(Object? e) {
+    final s = '$e';
+    if (s.contains('TimeoutException')) return '请求超时，请检查网络';
+    if (s.contains('SocketException')) return '连接不上服务器';
+    if (s.contains('HandshakeException')) return '安全连接失败';
+    return '网络错误';
+  }
+}
