@@ -22,8 +22,20 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: 备份自写源码
+        run: |
+          mkdir -p /tmp/src
+          cp -r lib /tmp/src/lib
+          cp pubspec.yaml /tmp/src/pubspec.yaml
+
       - name: 生成安卓平台文件
         run: flutter create --platforms=android --org top.tianshucy --project-name tianshu .
+
+      - name: 还原自写源码
+        run: |
+          rm -rf lib
+          cp -r /tmp/src/lib ./lib
+          cp /tmp/src/pubspec.yaml ./pubspec.yaml
 
       - name: 安装依赖
         run: flutter pub get
