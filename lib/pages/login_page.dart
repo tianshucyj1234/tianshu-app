@@ -50,8 +50,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: MeshWavesBackground(
-        child: Stack(children: [
+      body: Stack(children: [
           // 登录页光晕：极淡，只做层次
           Positioned(top: -60, left: 0, right: 0,
             child: Center(child: Container(
@@ -137,7 +136,6 @@ class _LoginPageState extends State<LoginPage> {
               ]),
             ),
           ),
-        ),
         ]),
       ),
     );
