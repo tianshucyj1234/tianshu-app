@@ -49,7 +49,7 @@ ThemeData buildDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent,
-    cardColor: const Color(0xFF1C2627),
+    cardColor: const Color(0xFF243132),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -58,7 +58,7 @@ ThemeData buildDarkTheme() {
           fontSize: 17.5, fontWeight: FontWeight.w600, letterSpacing: .5),
     ),
     cardTheme: CardThemeData(
-      elevation: 0, color: const Color(0xFF1C2627), margin: EdgeInsets.zero,
+      elevation: 0, color: const Color(0xFF243132), margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
         side: const BorderSide(color: Color(0x14FFFFFF)),
