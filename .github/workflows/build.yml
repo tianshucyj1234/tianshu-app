@@ -40,6 +40,17 @@ jobs:
             sed -i 's|<application|<application android:usesCleartextTraffic="true"|' $M
           grep -n 'usesCleartextTraffic' $M
 
+      - name: 固定 Kotlin 版本（避免 kotlin-stdlib 解析失败）
+        run: |
+          for F in android/settings.gradle.kts android/settings.gradle \
+                   android/build.gradle.kts android/build.gradle; do
+            [ -f "$F" ] || continue
+            sed -i -E 's/id\("org.jetbrains.kotlin.android"\) version "[^"]+"/id("org.jetbrains.kotlin.android") version "2.1.0"/' "$F"
+            sed -i -E 's/org.jetbrains.kotlin:kotlin-gradle-plugin:[0-9.]+/org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0/' "$F"
+            sed -i -E "s/ext.kotlin_version = '[0-9.]+'/ext.kotlin_version = '2.1.0'/" "$F"
+            echo "--- $F"; grep -n -i kotlin "$F" | head -5
+          done
+
       - name: 提升 compileSdk 到 36（file_picker 要求）
         run: |
           F=android/app/build.gradle
