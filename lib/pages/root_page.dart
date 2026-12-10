@@ -61,6 +61,7 @@ class _RootPageState extends State<RootPage> {
         OfflineBanner(),
         Expanded(
           child: IndexedStack(
+            key: const ValueKey('root-stack'),
             index: _index,
             children: List.generate(_pages.length, (i) {
               // 非当前页停止动画/重绘，切换更顺滑
