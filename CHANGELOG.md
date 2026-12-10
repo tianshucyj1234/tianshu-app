@@ -1,5 +1,31 @@
 # 天枢论坛 · 版本记录与升级路线
 
+## v0.5.0（本轮）
+
+**新增**
+- 未读红点（底部「消息」显示未读数）
+- 作品 ZIP 上传（创作者中心，支持 .zip / .html，流量自适应提醒）
+- 插件配置编辑（JSON 校验）+ 一键上架市场
+- 主题色五选：青灰 / 墨黑 / 墨绿 / 赭石 / 米黄
+- 移动数据节省开关（真实生效，非占位）
+
+**重构**
+- 全局背景统一到 MaterialApp.builder（只渲染一层）
+- 登录页 build() 重写（结构清晰）
+- 深色模式背景自适应（深青 #0E1617）
+
+**修复**
+- login_page 括号失衡（重写而非补丁）
+- session.flushOutbox 缺失定义
+- glass.dart const 表达式错误
+- compileSdk 提升到 36（file_picker 要求）
+- 关闭 release lint（AGP lint 崩溃）
+
+**清理**
+- 删除未使用：upload_page._progress / workshop_page._play / api._uri
+- 37 个文件全部有头注释
+
+
 > 最后更新：2026-12-10
 > 当前版本：**v0.4.0**（App 原生版首次完整形态）
 
