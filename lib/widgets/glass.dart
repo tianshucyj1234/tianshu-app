@@ -36,10 +36,11 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
       Positioned.fill(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (c, _) => ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          builder: (c, _) => RepaintBoundary(
             child: CustomPaint(
               painter: _MeshPainter(_c.value, widget.dark),
+              isComplex: true,
+              willChange: true,
             ),
           ),
         ),
@@ -118,6 +119,7 @@ class _MeshPainter extends CustomPainter {
           stops: const [0, .42, .78, 1],
         ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r * 1.3));
 
+      paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 28);
       canvas.drawPath(path, paint);
 
       // 边缘高光：一条极淡的描边，像玻璃反光
