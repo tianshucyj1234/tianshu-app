@@ -11,6 +11,7 @@ class BoardsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('板块')),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         ...Board.all.map((b) => Padding(
@@ -71,6 +72,7 @@ class _BoardPageState extends State<BoardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: Text(widget.board.name)),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
