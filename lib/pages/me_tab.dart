@@ -266,7 +266,7 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.auto_awesome_outlined),
-                    title: const Text('Agent 助手'),
+                    title: const Text('AI Agent'),
                     subtitle: Text('让它替你干活',
                         style: TextStyle(fontSize: 11.5,
                             color: Colors.black.withOpacity(0.35))),
