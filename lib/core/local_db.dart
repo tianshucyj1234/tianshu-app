@@ -1,3 +1,4 @@
+/// 本地 SQLite：消息 / 记忆 / 插件 / 任务
 import 'dart:async';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
