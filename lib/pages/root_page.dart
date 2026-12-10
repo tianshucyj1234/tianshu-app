@@ -24,6 +24,7 @@ class _RootPageState extends State<RootPage> {
   int _index = 0;
   int _unread = 0;
   Timer? _pollTimer;
+  Timer? _pingTimer;
 
   final List<Widget> _pages = const [
     HomeTab(), BoardsTab(), MessagesTab(), AgentPage(), MeTab(),
@@ -37,12 +38,26 @@ class _RootPageState extends State<RootPage> {
     _pollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       if (mounted) _loadUnread();
     });
+    // 在线心跳：每 60 秒上报一次
+    _ping();
+    _pingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted) _ping();
+    });
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _pingTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _ping() async {
+    try {
+      final me = SessionScope.of(context).name;
+      if (me == null || me.isEmpty) return;
+      await ApiClient.post('/api/ping', {'name': me});
+    } catch (_) {}
   }
 
   Future<void> _loadUnread() async {
