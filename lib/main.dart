@@ -10,6 +10,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final session = Session();
   await session.restore();
+  session.connectNetwork();
   runApp(TianshuApp(session: session));
 }
 
