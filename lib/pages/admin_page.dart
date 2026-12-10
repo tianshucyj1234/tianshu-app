@@ -177,6 +177,7 @@ class _AdminPageState extends State<AdminPage>
               _load();
             }),
             _quick('发起活动', Icons.event_available_outlined, _addEvent),
+            _quick('邀请码', Icons.vpn_key_outlined, _invitePanel),
             _quick('刷新全部', Icons.refresh, _load),
           ]),
         ]),
@@ -208,6 +209,61 @@ class _AdminPageState extends State<AdminPage>
         ]),
       ),
     ]);
+  }
+
+  Future<void> _invitePanel() async {
+    final c = TextEditingController(text: '斗转星横共此清光');
+    final note = TextEditingController(text: '创始邀请码');
+    final list = await ApiClient.get('/api/invite/list', headers: _h)
+        .catchError((_) => <dynamic>[]);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('邀请码'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ...((list is List) ? list : []).map((e) {
+                final m = e as Map;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                      '${m['code']}  · 用了 ${m['uses'] ?? 0} 次'
+                      '${(m['max_uses'] ?? 0) == 0 ? '（不限）' : ''}',
+                      style: const TextStyle(fontSize: 12)),
+                );
+              }),
+              const SizedBox(height: 12),
+              TextField(controller: c,
+                  decoration: const InputDecoration(hintText: '新的邀请码（汉字）')),
+              const SizedBox(height: 10),
+              TextField(controller: note,
+                  decoration: const InputDecoration(hintText: '备注')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx),
+              child: const Text('关闭')),
+          FilledButton(
+            onPressed: () async {
+              await _run(
+                  () => ApiClient.post('/api/invite/create', {
+                        'code': c.text.trim(),
+                        'note': note.text.trim(),
+                        'max_uses': 0,
+                      }, headers: _h),
+                  '邀请码已创建');
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('创建'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _addEvent() async {
@@ -304,6 +360,17 @@ class _AdminPageState extends State<AdminPage>
                       style: AppText.meta),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: '置顶/取消',
+              icon: const Icon(Icons.push_pin_outlined, size: 18),
+              onPressed: () async {
+                final pinned = '${p['pinned']}' == '1';
+                await _run(
+                    () => ApiClient.post('/api/posts/pin',
+                        {'id': p['id'], 'pinned': !pinned}, headers: _h),
+                    pinned ? '已取消置顶' : '已置顶');
+              },
             ),
             IconButton(
               tooltip: '删除',
