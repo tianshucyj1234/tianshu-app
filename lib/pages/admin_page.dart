@@ -26,6 +26,8 @@ class _AdminPageState extends State<AdminPage>
   List _users = [];
   List _media = [];
   List _workshop = [];
+  List _lib = [];
+  List _mk = [];
   bool _loading = true;
   String? _err;
 
@@ -66,6 +68,8 @@ class _AdminPageState extends State<AdminPage>
         ApiClient.get('/api/users'),
         ApiClient.get('/api/media'),
         ApiClient.get('/api/workshop'),
+        ApiClient.get('/api/library?status=pending'),
+        ApiClient.get('/api/market?status=pending'),
       ]);
       setState(() {
         _posts = (r[0] is List) ? r[0] : [];
@@ -74,6 +78,8 @@ class _AdminPageState extends State<AdminPage>
         _users = (r[3] is List) ? r[3] : [];
         _media = (r[4] is List) ? r[4] : [];
         _workshop = (r[5] is List) ? r[5] : [];
+        _lib = (r[6] is List) ? r[6] : [];
+        _mk = (r[7] is List) ? r[7] : [];
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -555,7 +561,7 @@ class _AdminPageState extends State<AdminPage>
         .where((m) => m is Map && '${m['status']}' == 'pending').toList();
     final wp = _workshop
         .where((w) => w is Map && '${w['status']}' == 'pending').toList();
-    if (mp.isEmpty && wp.isEmpty) {
+    if (mp.isEmpty && wp.isEmpty && _lib.isEmpty && _mk.isEmpty) {
       return const EmptyState(title: '没有待审内容',
           icon: Icons.fact_check_outlined);
     }
@@ -588,6 +594,74 @@ class _AdminPageState extends State<AdminPage>
                           {'ok': true}, headers: _h),
                       '已通过'),
                   child: const Text('通过'),
+                ),
+              ]),
+            ),
+          );
+        }),
+      ],
+      if (_lib.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text('藏书阁（${_lib.length}）', style: AppText.section),
+        const SizedBox(height: 10),
+        ..._lib.map((x0) {
+          final x = x0 as Map;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(children: [
+                Expanded(child: Text('${x['title']} · ${x['author']}',
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5))),
+                TextButton(
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/library/${x['id']}/review',
+                          {'ok': false}, headers: _h), '已拒绝'),
+                  child: const Text('拒绝'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/library/${x['id']}/review',
+                          {'ok': true}, headers: _h), '已通过'),
+                  child: const Text('通过'),
+                ),
+              ]),
+            ),
+          );
+        }),
+      ],
+      if (_mk.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text('市场（${_mk.length}）', style: AppText.section),
+        const SizedBox(height: 10),
+        ..._mk.map((x0) {
+          final x = x0 as Map;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(children: [
+                Expanded(child: Text('${x['title']} · ${x['price']}积分',
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5))),
+                TextButton(
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/market/${x['id']}/review',
+                          {'ok': false}, headers: _h), '已拒绝'),
+                  child: const Text('拒绝'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => _run(
+                      () => ApiClient.post('/api/market/${x['id']}/review',
+                          {'ok': true}, headers: _h), '已上架'),
+                  child: const Text('上架'),
                 ),
               ]),
             ),
