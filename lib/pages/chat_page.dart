@@ -44,6 +44,9 @@ class _ChatPageState extends State<ChatPage> {
             '/api/chat?conv=${Uri.encodeComponent(widget.convId)}');
         if (remote is List && remote.length != _msgs.length) {
           await _loadLocal();
+    // 打开会话即标记已读（服务端记时间戳）
+    ApiClient.post('/api/chat/read',
+        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
         }
       } catch (_) {}
     });
@@ -62,6 +65,9 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _boot() async {
     _me = ApiClient.token == null ? '我' : (await _whoAmI());
     await _loadLocal();
+    // 打开会话即标记已读（服务端记时间戳）
+    ApiClient.post('/api/chat/read',
+        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
     _connect();
     // 无论 WS 是否成功，都开轮询兜底（WS 通时也不影响，只是多一次轻查询）
     _startPolling();
@@ -120,6 +126,9 @@ class _ChatPageState extends State<ChatPage> {
     await LocalDb.putMessage(
         conv: widget.convId, sender: _me, body: txt, state: 1);
     await _loadLocal();
+    // 打开会话即标记已读（服务端记时间戳）
+    ApiClient.post('/api/chat/read',
+        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
     try {
       _ch?.sink.add(jsonEncode({'body': txt}));
       await LocalDb.markSent(
