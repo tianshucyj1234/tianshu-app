@@ -158,9 +158,11 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                   padding: const EdgeInsets.all(20),
                   child: Row(children: [
                     GestureDetector(
-                      onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const AvatarPage())),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const AvatarPage()));
+                        await _load();
+                      },
                       child: Stack(clipBehavior: Clip.none, children: [
                         CircleAvatar(
                           radius: 30,
@@ -169,10 +171,12 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                               ? null
                               : NetworkImage(ApiClient.mediaUrl(_avatarUrl)),
                           onBackgroundImageError: (e, st) {},
-                          child: Text(
-                              name.isEmpty ? '?' : name.characters.first,
-                              style: const TextStyle(fontSize: 22,
-                                  color: Color(0xFF2E4E50)))),
+                          child: _avatarUrl.isEmpty
+                              ? Text(
+                                  name.isEmpty ? '?' : name.characters.first,
+                                  style: const TextStyle(fontSize: 22,
+                                      color: Color(0xFF2E4E50)))
+                              : null),
                         Positioned(right: -2, bottom: -2,
                           child: Container(
                             width: 20, height: 20,
