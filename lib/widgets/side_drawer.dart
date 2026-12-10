@@ -12,6 +12,7 @@ import '../pages/tasks_page.dart';
 import '../pages/friends_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/level_page.dart';
+import '../pages/events_page.dart';
 import '../pages/library_page.dart';
 import '../pages/points_market_page.dart';
 import '../pages/market_page.dart';
@@ -61,6 +62,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.leaderboard_outlined, '排行榜', const LevelPage()),
                   _group('创作'),
                   _item(context, Icons.menu_book_outlined, '藏书阁', const LibraryPage()),
+                  _item(context, Icons.event_available_outlined, '活动厅', const EventsPage()),
                   _item(context, Icons.savings_outlined, '市场', const PointsMarketPage()),
                   _item(context, Icons.handyman_outlined, '创意工坊', const WorkshopPage()),
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
