@@ -30,9 +30,7 @@ class TitleChip extends StatelessWidget {
     final fg = p[0], bg = p[1];
     return ClipRRect(
       borderRadius: BorderRadius.circular(large ? 12 : 9),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
+      child: Container(
           padding: EdgeInsets.symmetric(
               horizontal: large ? 12 : 9, vertical: large ? 6 : 3.5),
           decoration: BoxDecoration(
@@ -50,7 +48,6 @@ class TitleChip extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   letterSpacing: .4,
                   color: fg)),
-        ),
       ),
     );
   }
