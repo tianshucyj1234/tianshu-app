@@ -5,6 +5,7 @@ import 'home_tab.dart';
 import 'me_tab.dart';
 import 'agent_page.dart';
 import '../core/session.dart';
+import 'dart:async';
 import '../core/api.dart';
 import '../widgets/glass.dart';
 import '../widgets/side_drawer.dart';
@@ -22,6 +23,7 @@ final GlobalKey<ScaffoldState> rootScaffoldKey = GlobalKey<ScaffoldState>();
 class _RootPageState extends State<RootPage> {
   int _index = 0;
   int _unread = 0;
+  Timer? _pollTimer;
 
   final List<Widget> _pages = const [
     HomeTab(), BoardsTab(), MessagesTab(), AgentPage(), MeTab(),
@@ -31,6 +33,16 @@ class _RootPageState extends State<RootPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadUnread());
+    // 每 25 秒刷新一次未读（开销很小，一个 COUNT 查询）
+    _pollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (mounted) _loadUnread();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadUnread() async {
