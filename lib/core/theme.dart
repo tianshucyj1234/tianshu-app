@@ -37,6 +37,9 @@ class AppText {
       color: AppColor.inkSoft);
   static const meta = TextStyle(fontSize: 11.5, height: 1.4,
       color: AppColor.faint);
+  static const section = TextStyle(fontSize: 12, height: 1.4,
+      letterSpacing: .6, fontWeight: FontWeight.w600,
+      color: Color(0x8A000000));
 }
 
 ThemeData buildDarkTheme() {
