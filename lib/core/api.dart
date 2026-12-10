@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 
 /// 统一错误类型
@@ -69,6 +70,32 @@ class ApiClient {
           last = e;
           await Future.delayed(Duration(milliseconds: 250 * (i + 1)));
         }
+      }
+    }
+    throw ApiException(_friendly(last));
+  }
+
+  /// 上传文件（图片/视频）→ 返回服务器路径
+  static Future<String> uploadMedia(File file, String name) async {
+    Object? last;
+    final order = [base, ..._bases.where((b) => b != base)];
+    for (final b in order) {
+      try {
+        final req = http.MultipartRequest('POST', Uri.parse('$b/api/media?user=$name'));
+        if (token != null && token!.isNotEmpty) {
+          req.headers['Authorization'] = 'Bearer $token';
+        }
+        req.files.add(await http.MultipartFile.fromPath('file', file.path));
+        final streamed = await req.send().timeout(const Duration(minutes: 5));
+        final resp = await http.Response.fromStream(streamed);
+        final data = _decode(resp);
+        base = b;
+        if (data is Map && (data['url'] != null || data['path'] != null)) {
+          return '${data['url'] ?? data['path']}';
+        }
+        throw ApiException('上传返回异常');
+      } catch (e) {
+        last = e;
       }
     }
     throw ApiException(_friendly(last));
