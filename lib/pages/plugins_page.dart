@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/local_db.dart';
 import '../core/theme.dart';
+import 'dart:convert';
 import '../widgets/post_card.dart';
 
 /// 插件中心：本地插件（离线可用）+ 服务器插件
@@ -121,7 +122,61 @@ class _PluginsPageState extends State<PluginsPage> {
                       title: Text('${m['name'] ?? ''}'),
                       subtitle: Text('${m['kind'] ?? ''}',
                           style: AppText.meta),
-                      trailing: const Icon(Icons.toggle_on_outlined, size: 20),
+                      trailing: PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_horiz, size: 18),
+                        onSelected: (v) async {
+                          final id = '${m['id']}';
+                          if (v == 'edit') {
+                            final ctl = TextEditingController(
+                                text: '${m['config'] ?? '{}'}');
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: const Text('编辑配置'),
+                                content: TextField(
+                                  controller: ctl, maxLines: 6,
+                                  style: const TextStyle(fontSize: 12),
+                                  decoration: const InputDecoration(
+                                      hintText: '{"url":"https://..."}'),
+                                ),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                      child: const Text('取消')),
+                                  FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
+                                      child: const Text('保存')),
+                                ],
+                              ),
+                            );
+                            if (ok == true) {
+                              try {
+                                jsonDecode(ctl.text);
+                              } catch (_) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content:
+                                          Text('配置必须是合法 JSON')));
+                                }
+                                return;
+                              }
+                              await ApiClient.post('/api/plugins',
+                                  {'id': id, 'config': ctl.text});
+                              if (mounted) _load();
+                            }
+                          } else if (v == 'publish') {
+                            await ApiClient.post('/api/plugins/publish',
+                                {'id': id, 'desc': '${m['desc'] ?? ''}'});
+                            if (mounted) _load();
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('编辑配置')),
+                          PopupMenuItem(value: 'publish', child: Text('上架到市场')),
+                        ],
+                      ),
                     ),
                   );
                 }),
