@@ -1,6 +1,7 @@
 /// 会话列表（含搜索与加好友入口）
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'chat_page.dart';
@@ -39,7 +40,9 @@ class _MessagesTabState extends State<MessagesTab>
   Future<void> _load() async {
     setState(() { _loading = true; _err = null; });
     try {
-      final j = await ApiClient.get('/api/convs');
+      final me = SessionScope.of(context).name ?? '';
+      final j = await ApiClient.get(
+          '/api/convs?member=${Uri.encodeComponent(me)}');
       final list = <_Conv>[];
       if (j is List) {
         for (final e in j) {
