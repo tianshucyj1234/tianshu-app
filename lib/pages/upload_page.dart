@@ -20,7 +20,6 @@ class _UploadPageState extends State<UploadPage> {
   File? _file;
   String _kind = 'image';
   bool _busy = false;
-  double _progress = 0;
   String? _result;
   String? _err;
 
