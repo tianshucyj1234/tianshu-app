@@ -1,3 +1,4 @@
+/// 全局会话：登录、登出、主题切换
 import 'package:flutter/widgets.dart';
 import 'api.dart';
 import 'prefs.dart';
