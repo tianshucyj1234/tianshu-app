@@ -155,3 +155,73 @@ class GlassBubble extends StatelessWidget {
     );
   }
 }
+
+/// 玻璃态底部导航
+class GlassNavBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onSelect;
+  const GlassNavBar({super.key, required this.index, required this.onSelect});
+
+  static const _items = [
+    (Icons.home_outlined, Icons.home, '首页'),
+    (Icons.grid_view_outlined, Icons.grid_view, '板块'),
+    (Icons.forum_outlined, Icons.forum, '消息'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome, '助手'),
+    (Icons.person_outline, Icons.person, '我的'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottom * .4),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.58),
+            border: Border(
+                top: BorderSide(color: Colors.white.withOpacity(.7))),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(_items.length, (i) {
+              final on = i == index;
+              final it = _items[i];
+              return InkWell(
+                onTap: () => onSelect(i),
+                borderRadius: BorderRadius.circular(14),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(
+                      horizontal: on ? 16 : 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: on
+                        ? const Color(0xFF3E6669).withOpacity(.14)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(on ? it.$2 : it.$1, size: 21,
+                        color: on
+                            ? const Color(0xFF2E4E50)
+                            : const Color(0xFF6E8789)),
+                    const SizedBox(height: 3),
+                    Text(it.$3,
+                        style: TextStyle(fontSize: 10,
+                            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                            color: on
+                                ? const Color(0xFF2E4E50)
+                                : const Color(0xFF7A9193))),
+                  ]),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
