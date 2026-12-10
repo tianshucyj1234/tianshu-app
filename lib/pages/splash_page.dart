@@ -26,7 +26,7 @@ class _SplashPageState extends State<SplashPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEDF3F3),
+      backgroundColor: Colors.transparent,
       body: MeshWavesBackground(
         child: Center(
           child: AnimatedBuilder(
