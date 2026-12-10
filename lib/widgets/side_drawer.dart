@@ -7,6 +7,7 @@ import '../pages/admin_page.dart';
 import '../pages/agent_page.dart';
 import '../pages/ai_settings_page.dart';
 import '../pages/creator_page.dart';
+import '../pages/drafts_page.dart';
 import '../pages/friends_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/level_page.dart';
@@ -60,6 +61,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
                   _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
                   _group('我的内容'),
+                  _item(context, Icons.drafts_outlined, '草稿箱', const DraftsPage()),
                   _item(context, Icons.article_outlined, '我的帖子', const MyListPage()),
                   _item(context, Icons.star_outline, '我的收藏',
                       const MyListPage(favorites: true)),
