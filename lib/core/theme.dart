@@ -91,9 +91,18 @@ ThemeData buildDarkTheme() {
   );
 }
 
-ThemeData buildTheme() {
+/// 可选主题色（青灰 / 黛蓝 / 墨绿 / 赭石 / 米白）
+const accentColors = <String, Color>{
+  'cyan': Color(0xFF5E8A8D),
+  'ink': Color(0xFF3A4A4F),
+  'moss': Color(0xFF4E6B57),
+  'clay': Color(0xFF8A6A55),
+  'sand': Color(0xFF8C8371),
+};
+
+ThemeData buildTheme([String accent = 'cyan']) {
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF5E8A8D),
+    seedColor: accentColors[accent] ?? accentColors['cyan']!,
     brightness: Brightness.light,
   ).copyWith(surface: AppColor.paper);
 
