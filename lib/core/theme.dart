@@ -46,9 +46,10 @@ ThemeData buildDarkTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    pageTransitionsTheme: _fadeTransitions,
     brightness: Brightness.dark,
     colorScheme: scheme,
-    scaffoldBackgroundColor: Colors.transparent,
+    scaffoldBackgroundColor: const Color(0xFF1E2A2B),
     cardColor: const Color(0xFF243132),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -100,6 +101,11 @@ const accentColors = <String, Color>{
   'sand': Color(0xFF8C8371),
 };
 
+const _fadeTransitions = PageTransitionsTheme(builders: {
+  TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+  TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+});
+
 ThemeData buildTheme([String accent = 'cyan']) {
   final scheme = ColorScheme.fromSeed(
     seedColor: accentColors[accent] ?? accentColors['cyan']!,
@@ -108,8 +114,9 @@ ThemeData buildTheme([String accent = 'cyan']) {
 
   return ThemeData(
     useMaterial3: true,
+    pageTransitionsTheme: _fadeTransitions,
     colorScheme: scheme,
-    scaffoldBackgroundColor: Colors.transparent,
+    scaffoldBackgroundColor: const Color(0xFFF2F6F6),
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColor.paper,
