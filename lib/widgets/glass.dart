@@ -25,6 +25,14 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
   @override
   Widget build(BuildContext context) {
     return Stack(children: [
+      // 兜底底色：即使绘制层异常也不会出现全黑
+      Positioned.fill(
+        child: ColoredBox(
+          color: widget.dark
+              ? const Color(0xFF10191A)
+              : const Color(0xFFEFF5F5),
+        ),
+      ),
       Positioned.fill(
         child: AnimatedBuilder(
           animation: _c,
@@ -210,7 +218,6 @@ class GlassBubble extends StatelessWidget {
 class GlassNavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
-  /// 每栏的红点数字（0 或空表示不显示）
   final Map<int, int> badges;
   const GlassNavBar({super.key, required this.index, required this.onSelect,
       this.badges = const {}});
@@ -219,76 +226,102 @@ class GlassNavBar extends StatelessWidget {
     (Icons.home_outlined, Icons.home, '首页'),
     (Icons.grid_view_outlined, Icons.grid_view, '板块'),
     (Icons.forum_outlined, Icons.forum, '消息'),
-    (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Agent'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome, '助手'),
     (Icons.person_outline, Icons.person, '我的'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
         child: Container(
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottom * .4),
+          padding: EdgeInsets.fromLTRB(10, 6, 10, 6 + bottom * .5),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.58),
+            color: dark
+                ? const Color(0xFF16201F).withOpacity(.82)
+                : Colors.white.withOpacity(.72),
             border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(.7))),
+              top: BorderSide(
+                color: dark ? Colors.white10 : Colors.white.withOpacity(.9),
+              ),
+            ),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(_items.length, (i) {
               final on = i == index;
               final it = _items[i];
-              return InkWell(
-                onTap: () => onSelect(i),
-                borderRadius: BorderRadius.circular(14),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.symmetric(
-                      horizontal: on ? 16 : 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: on
-                        ? const Color(0xFF3E6669).withOpacity(.14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Stack(clipBehavior: Clip.none, children: [
-                    Icon(on ? it.$2 : it.$1, size: 21,
-                        color: on
-                            ? const Color(0xFF2E4E50)
-                            : const Color(0xFF6E8789)),
-                    const SizedBox(height: 3),
-                    Text(it.$3,
-                        style: TextStyle(fontSize: 10,
-                            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                            color: on
-                                ? const Color(0xFF2E4E50)
-                                : const Color(0xFF7A9193))),
-                    if ((badges[i] ?? 0) > 0)
-                      Positioned(right: -7, top: -3,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 15),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFC0392B),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            (badges[i]! > 99) ? '99+' : '${badges[i]}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 9,
-                                height: 1.3, color: Colors.white,
-                                fontWeight: FontWeight.w600)),
+              final n = badges[i] ?? 0;
+              final activeColor = dark
+                  ? const Color(0xFF9FC4C6)
+                  : const Color(0xFF2E4E50);
+              final idleColor = dark
+                  ? const Color(0xFF7E9497)
+                  : const Color(0xFF8AA0A2);
+
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onSelect(i),
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 50,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(on ? it.$2 : it.$1,
+                                size: 22,
+                                color: on ? activeColor : idleColor),
+                            const SizedBox(height: 3),
+                            Text(
+                              it.$3,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.1,
+                                fontWeight:
+                                    on ? FontWeight.w600 : FontWeight.w400,
+                                color: on ? activeColor : idleColor,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ]),
-                  ]),
+                        if (n > 0)
+                          Positioned(
+                            top: 2,
+                            right: 14,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 1),
+                              constraints: const BoxConstraints(minWidth: 15),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFC0392B),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                n > 99 ? '99+' : '$n',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  height: 1.2,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               );
             }),
