@@ -108,12 +108,10 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
+      child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: (tint ?? Colors.white).withOpacity(.55),
+            color: (tint ?? Colors.white).withOpacity(.72),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
               color: Colors.white.withOpacity(.55), width: 1),
@@ -124,7 +122,6 @@ class GlassCard extends StatelessWidget {
             ],
           ),
           child: child,
-        ),
       ),
     );
     if (onTap == null && onLongPress == null) return body;
