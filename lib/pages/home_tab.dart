@@ -1,3 +1,4 @@
+/// 首页：大标题 + 卡片流
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
