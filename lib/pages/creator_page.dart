@@ -4,6 +4,9 @@ import '../core/api.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import '../core/session.dart';
 import 'game_page.dart';
 
 class CreatorPage extends StatefulWidget {
@@ -15,9 +18,49 @@ class CreatorPage extends StatefulWidget {
 class _CreatorPageState extends State<CreatorPage> {
   List _mine = [];
   bool _loading = true;
+  bool _busy = false;
+  String? _msg;
 
   @override
   void initState() { super.initState(); _load(); }
+
+  Future<void> _upload() async {
+    try {
+      final r = await FilePicker.platform.pickFiles(
+          type: FileType.custom, allowedExtensions: ['zip', 'html', 'htm']);
+      if (r == null || r.files.single.path == null) return;
+      final f = File(r.files.single.path!);
+      final mb = f.lengthSync() / 1024 / 1024;
+      if (mb > 1024) { setState(() => _msg = '失败：超过 1GB'); return; }
+      final session = SessionScope.of(context);
+      if (session.net.cellular && mb > 20) {
+        final ok = await showDialog<bool>(context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('移动数据上传'),
+            content: Text('作品包约 ${mb.toStringAsFixed(1)}MB，'
+                '上传会消耗同等流量。'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false),
+                  child: const Text('先不发')),
+              FilledButton(onPressed: () => Navigator.pop(context, true),
+                  child: const Text('上传')),
+            ],
+          ));
+        if (ok != true) return;
+      }
+      setState(() { _busy = true; _msg = '上传中…'; });
+      final data = await ApiClient.uploadWorkshop(
+          f, r.files.single.name,
+          user: session.name ?? '访客');
+      setState(() {
+        _busy = false;
+        _msg = '上传成功，等待审核（ID ${data['id']}）';
+      });
+      _load();
+    } catch (e) {
+      setState(() { _busy = false; _msg = '失败：$e'; });
+    }
+  }
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -60,13 +103,19 @@ class _CreatorPageState extends State<CreatorPage> {
                       const SizedBox(height: 14),
                       SizedBox(width: double.infinity, height: 44,
                         child: OutlinedButton(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text(
-                                  'App 内上传作品下一版接入，先到网页版上传')));
-                          },
-                          child: const Text('选择文件'),
+                          onPressed: _busy ? null : _upload,
+                          child: _busy
+                              ? const SizedBox(width: 16, height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Text('选择文件'),
                         )),
+                      if (_msg != null) ...[
+                        const SizedBox(height: 10),
+                        Text(_msg!, style: TextStyle(fontSize: 12,
+                            color: _msg!.startsWith('失败')
+                                ? AppColor.danger
+                                : AppColor.inkSoft)),
+                      ],
                     ],
                   ),
                 ),
