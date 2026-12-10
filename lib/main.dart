@@ -1,3 +1,4 @@
+/// 应用入口：会话恢复、主题、启动页
 import 'package:flutter/material.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
