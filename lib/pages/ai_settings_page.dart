@@ -22,6 +22,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
   bool _saving = false;
   String? _masked;
   bool _has = false;
+  String _me = '';
   String _msg = '';
 
   @override
