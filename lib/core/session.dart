@@ -12,6 +12,7 @@ class Session extends ChangeNotifier {
   bool _ready = false;
   bool _dark = false;
   String _accent = 'cyan';
+  bool _saveData = true;
   final net = NetStatus();
 
   String? get token => _token;
@@ -19,6 +20,7 @@ class Session extends ChangeNotifier {
   bool get ready => _ready;
   bool get dark => _dark;
   String get accent => _accent;
+  bool get saveData => _saveData;
   bool get loggedIn => _token != null && _token!.isNotEmpty;
 
   Session() {
@@ -42,6 +44,7 @@ class Session extends ChangeNotifier {
     ApiClient.token = _token;
     _dark = (p['dark'] == '1');
     _accent = p['accent'] ?? 'cyan';
+    _saveData = (p['saveData'] ?? '1') == '1';
     _ready = true;
     notifyListeners();
   }
@@ -72,6 +75,12 @@ class Session extends ChangeNotifier {
         break;
       }
     }
+  }
+
+  Future<void> toggleSaveData() async {
+    _saveData = !_saveData;
+    await Prefs.setSaveData(_saveData);
+    notifyListeners();
   }
 
   Future<void> toggleDark() async {
