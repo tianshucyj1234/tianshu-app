@@ -43,7 +43,8 @@ class _AdminPageState extends State<AdminPage>
     final me = SessionScope.of(context).name;
     if (me == null || me.isEmpty) return;
     try {
-      await ApiClient.post('/api/admin/bind', {'name': me}, headers: _h);
+      await ApiClient.post('/api/admin/bind',
+          {'name': me, 'scope': 'all'}, headers: _h);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('已绑定管理员身份，称号：管理者')));
@@ -496,6 +497,36 @@ class _AdminPageState extends State<AdminPage>
                             'title': c.text.trim(),
                           }, headers: _h),
                       '称号已设置');
+                } else if (v == 'scope') {
+                  final c = TextEditingController(text: 'all');
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      title: Text('设置 ${u['name']} 的管理权限'),
+                      content: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Text('all=全部 / content=只管内容 / user=只管用户',
+                            style: TextStyle(fontSize: 12)),
+                        const SizedBox(height: 10),
+                        TextField(controller: c,
+                            decoration: const InputDecoration(
+                                hintText: 'all / content / user')),
+                      ]),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(d, false),
+                            child: const Text('取消')),
+                        FilledButton(onPressed: () => Navigator.pop(d, true),
+                            child: const Text('设置')),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  await _run(
+                      () => ApiClient.post('/api/admin/bind', {
+                            'name': u['name'],
+                            'scope': c.text.trim().isEmpty
+                                ? 'all' : c.text.trim(),
+                          }, headers: _h),
+                      '权限已设置');
                 } else if (v == 'unbind') {
                   final ok = await _confirm('解绑 ${u['name']} 的手机号？');
                   if (!ok) return;
@@ -508,6 +539,7 @@ class _AdminPageState extends State<AdminPage>
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'xp', child: Text('加经验')),
                 PopupMenuItem(value: 'title', child: Text('设称号')),
+                PopupMenuItem(value: 'scope', child: Text('设管理权限')),
                 PopupMenuItem(value: 'unbind', child: Text('解绑手机')),
               ],
             ),
