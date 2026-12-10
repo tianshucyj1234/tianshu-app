@@ -42,33 +42,62 @@ class _MeshPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 底部渐变：青灰 → 灰白
-    final bg = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFF2F6F6), Color(0xFFE9F0F1), Color(0xFFF6F8F7)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Offset.zero & size, bg);
+    final w = size.width, h = size.height;
 
-    const gap = 26.0;
-    final dot = Paint()..color = const Color(0xFF7FA9AD).withOpacity(.20);
-    final dotSoft = Paint()..color = const Color(0xFF7FA9AD).withOpacity(.10);
+    // ① 青灰渐变底
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFEAF2F2),
+            Color(0xFFDDE9EA),
+            Color(0xFFF1F6F5),
+          ],
+          stops: [0, .55, 1],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
 
     final phase = t * math.pi * 2;
-    for (double y = 0; y < size.height + gap; y += gap) {
-      for (double x = 0; x < size.width + gap; x += gap) {
-        final nx = x / size.width;
-        final ny = y / size.height;
-        // 两个方向的正弦叠加，形成缓慢推移的“纱”
+
+    // ② 两团缓慢游走的柔光（像纱在飘）
+    for (var i = 0; i < 2; i++) {
+      final cx = w * (.30 + .25 * math.sin(phase * .35 + i * 2.1));
+      final cy = h * (.35 + .22 * math.cos(phase * .28 + i * 1.6));
+      final r = math.max(w, h) * (.42 + .06 * i);
+      canvas.drawCircle(
+        Offset(cx, cy), r,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            const Color(0xFF9FC4C6).withOpacity(i == 0 ? .22 : .16),
+            const Color(0xFF9FC4C6).withOpacity(0),
+          ]).createShader(Rect.fromCircle(
+              center: Offset(cx, cy), radius: r)),
+      );
+    }
+
+    // ③ 网格点阵（两层，错相，柔和起伏）
+    _dots(canvas, w, h, phase, gap: 26, alpha: .30, seed: 0, amp: 3.4);
+    _dots(canvas, w, h, phase + 1.7, gap: 52, alpha: .16, seed: 9, amp: 2.2);
+  }
+
+  void _dots(Canvas canvas, double w, double h, double phase,
+      {required double gap, required double alpha,
+       required int seed, required double amp}) {
+    final paint = Paint()..color = const Color(0xFF6C9295).withOpacity(alpha);
+    for (double y = -gap; y < h + gap; y += gap) {
+      for (double x = -gap; x < w + gap; x += gap) {
+        final nx = x / w, ny = y / h;
         final wave =
-            math.sin(nx * 5.2 + phase) * 2.6 +
-            math.cos(ny * 4.1 - phase * .8) * 2.2 +
-            math.sin((nx + ny) * 3.3 + phase * .5) * 1.6;
+            math.sin(nx * 4.6 + phase + seed) * amp +
+            math.cos(ny * 3.8 - phase * .82 + seed) * amp * .8 +
+            math.sin((nx + ny) * 2.9 + phase * .55) * amp * .5;
         final dx = x + wave;
-        final dy = y + wave * .55;
-        final r = 1.05 + (math.sin(nx * 7 + phase) + 1) * .38;
-        canvas.drawCircle(Offset(dx, dy), r, r > 1.2 ? dot : dotSoft);
+        final dy = y + wave * .62;
+        final r = 0.9 + (math.sin(nx * 6.5 + phase) + 1) * .42;
+        canvas.drawCircle(Offset(dx, dy), r, paint);
       }
     }
   }
