@@ -195,7 +195,7 @@ class GlassNavBar extends StatelessWidget {
     (Icons.home_outlined, Icons.home, '首页'),
     (Icons.grid_view_outlined, Icons.grid_view, '板块'),
     (Icons.forum_outlined, Icons.forum, '消息'),
-    (Icons.auto_awesome_outlined, Icons.auto_awesome, '助手'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Agent'),
     (Icons.person_outline, Icons.person, '我的'),
   ];
 
