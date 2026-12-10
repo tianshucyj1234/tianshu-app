@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 
+/// 帖子卡片：左侧强调条 + 克制留白（参考掘金/Coze 的阅读节奏）
 class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onTap;
@@ -14,39 +15,44 @@ class PostCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.card),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpace.cardPad),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(post.title,
                   maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16,
-                      fontWeight: FontWeight.w600, height: 1.4)),
-              const SizedBox(height: 8),
-              Text(post.body,
-                  maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, height: 1.7,
-                      color: Colors.black.withOpacity(0.55))),
-              const SizedBox(height: 12),
+                  style: const TextStyle(fontSize: 16, height: 1.45,
+                      fontWeight: FontWeight.w600, color: AppColor.ink)),
+              if (post.body.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(post.body,
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, height: 1.75,
+                        color: Colors.black.withOpacity(0.52))),
+              ],
+              const SizedBox(height: 14),
               Row(children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1EDE3),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(Board.nameOf(post.board),
-                      style: const TextStyle(fontSize: 11)),
+                      style: const TextStyle(fontSize: 10.5,
+                          color: AppColor.inkSoft)),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '${post.author} · ${post.replies} 评论 · ${timeAgo(post.ts)}',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5,
-                        color: Colors.black.withOpacity(0.38)),
+                    style: AppText.meta,
                   ),
                 ),
+                Icon(Icons.chevron_right,
+                    size: 16, color: Colors.black.withOpacity(0.18)),
               ]),
             ],
           ),
@@ -56,29 +62,54 @@ class PostCard extends StatelessWidget {
   }
 }
 
-/// 空状态
+/// 骨架屏：加载时占位，避免白屏跳动
+class SkeletonList extends StatelessWidget {
+  final int count;
+  const SkeletonList({super.key, this.count = 4});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+      itemCount: count,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (c, i) => Container(
+        height: 108,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColor.line),
+        ),
+      ),
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
   final String title;
   final String? hint;
-  const EmptyState({super.key, required this.title, this.hint});
+  final IconData icon;
+  const EmptyState({super.key, required this.title, this.hint,
+      this.icon = Icons.inbox_outlined});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(title, style: TextStyle(fontSize: 15,
+        Icon(icon, size: 34, color: Colors.black.withOpacity(0.12)),
+        const SizedBox(height: 16),
+        Text(title, style: TextStyle(fontSize: 14.5,
             color: Colors.black.withOpacity(0.5))),
         if (hint != null) ...[
           const SizedBox(height: 8),
           Text(hint!, style: TextStyle(fontSize: 12.5,
-              color: Colors.black.withOpacity(0.32))),
+              color: Colors.black.withOpacity(0.3))),
         ],
       ]),
     );
   }
 }
 
-/// 错误 + 重试
 class ErrorState extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
@@ -88,8 +119,12 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(message, style: const TextStyle(color: Colors.redAccent)),
+        Icon(Icons.cloud_off, size: 30,
+            color: Colors.black.withOpacity(0.15)),
         const SizedBox(height: 14),
+        Text(message, style: TextStyle(fontSize: 13.5,
+            color: Colors.black.withOpacity(0.55))),
+        const SizedBox(height: 18),
         OutlinedButton(onPressed: onRetry, child: const Text('重试')),
       ]),
     );
