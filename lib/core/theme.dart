@@ -38,6 +38,58 @@ class AppText {
       color: AppColor.faint);
 }
 
+ThemeData buildDarkTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: const Color(0xFF7FA9AD),
+    brightness: Brightness.dark,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: Colors.transparent,
+    cardColor: const Color(0xFF1C2627),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      titleTextStyle: TextStyle(color: Color(0xFFE6EEED),
+          fontSize: 17.5, fontWeight: FontWeight.w600, letterSpacing: .5),
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0, color: const Color(0xFF1C2627), margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: Color(0x14FFFFFF)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true, fillColor: const Color(0xFF202B2C),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: Color(0x1AFFFFFF))),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: Color(0x1AFFFFFF))),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: Color(0xFF7FA9AD), width: 1.3)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF7FA9AD),
+        foregroundColor: const Color(0xFF0E1516),
+        minimumSize: const Size(0, 46),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(
+        color: Color(0x14FFFFFF), thickness: 1, space: 1),
+  );
+}
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF5E8A8D),
