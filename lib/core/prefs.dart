@@ -1,3 +1,4 @@
+/// 本地键值存储：登录态、主题
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 本地持久化（登录态等）
