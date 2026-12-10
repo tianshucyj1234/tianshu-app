@@ -79,6 +79,7 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
     final session = SessionScope.of(context);
     final name = session.name ?? '';
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('我的'), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
