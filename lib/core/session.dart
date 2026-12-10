@@ -107,10 +107,11 @@ class Session extends ChangeNotifier {
 
   /// 用账号密码登录 / 注册
   Future<String?> login(String user, String pw, {bool register = false,
-      String phone = ''}) async {
+      String phone = '', String invite = ''}) async {
     try {
       final j = await ApiClient.post(
-        register ? '/api/auth/register' : '/api/auth/login',
+        register ? '/api/auth/register?invite=${Uri.encodeComponent(invite)}'
+                 : '/api/auth/login',
         {'name': user, 'pw': pw, if (register) 'phone': phone},
       );
       if (j is Map && j['token'] != null) {
