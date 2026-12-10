@@ -1,3 +1,4 @@
+/// 聊天（本地存储 + WebSocket）
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
