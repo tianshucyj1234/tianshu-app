@@ -41,6 +41,7 @@ class _MessagesTabState extends State<MessagesTab>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('消息'), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
