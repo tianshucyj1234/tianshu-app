@@ -37,7 +37,8 @@ class _RootPageState extends State<RootPage> {
     try {
       final me = SessionScope.of(context).name;
       if (me == null || me.isEmpty) return;
-      final j = await ApiClient.get('/api/convs');
+      final j = await ApiClient.get(
+          '/api/convs?member=${Uri.encodeComponent(me)}');
       if (!mounted) return;
       var n = 0;
       if (j is List) {
