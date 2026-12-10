@@ -5,6 +5,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../core/api.dart';
 import '../core/local_db.dart';
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 
 /// 聊天：消息全部存本地 SQLite，服务器只做中转
 class ChatPage extends StatefulWidget {
@@ -148,19 +149,9 @@ class _ChatPageState extends State<ChatPage> {
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
                         constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.72),
-                        decoration: BoxDecoration(
-                          color: mine ? AppColor.ink : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: mine ? null
-                              : Border.all(color: AppColor.line),
-                        ),
-                        child: Text('${m['body']}',
-                            style: TextStyle(fontSize: 14.5, height: 1.6,
-                                color: mine ? Colors.white : Colors.black87)),
+                            maxWidth: MediaQuery.of(context).size.width * 0.74),
+                        child: GlassBubble(text: '${m['body']}', mine: mine),
                       ),
                     );
                   },
