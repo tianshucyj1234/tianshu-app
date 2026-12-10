@@ -19,6 +19,22 @@ class PostCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (post.pinned)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC0392B).withOpacity(.10),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: const Text('置顶',
+                        style: TextStyle(fontSize: 9.5,
+                            color: Color(0xFFC0392B),
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
               Text(post.title,
                   maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, height: 1.45,
