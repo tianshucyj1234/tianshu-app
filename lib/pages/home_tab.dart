@@ -125,7 +125,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                   builder: (_) => const NoticesPage()));
             }),
             const SizedBox(width: 6),
-            _iconBtn(Icons.perm_media_outlined, () {
+            _iconBtn(Icons.photo_library_outlined, () {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const MediaPage()));
             }),
