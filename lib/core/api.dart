@@ -18,6 +18,9 @@ class ApiClient {
   static const _timeout = Duration(seconds: 15);
   static const _retry = 2;
 
+  /// 401 回调：由 Session 注册，用于强制登出
+  static void Function()? onUnauthorized;
+
   static Map<String, String> get _headers => {
         'Content-Type': 'application/json; charset=utf-8',
         if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
@@ -60,6 +63,10 @@ class ApiClient {
     dynamic data;
     try { data = text.isEmpty ? null : jsonDecode(text); } catch (_) { data = text; }
     if (r.statusCode >= 200 && r.statusCode < 300) return data;
+    if (r.statusCode == 401) {
+      try { onUnauthorized?.call(); } catch (_) {}
+      throw ApiException('登录已失效，请重新登录', 401);
+    }
     final msg = (data is Map && data['detail'] != null)
         ? '${data['detail']}'
         : '请求失败（${r.statusCode}）';
