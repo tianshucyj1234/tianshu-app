@@ -35,29 +35,6 @@ class _WorkshopPageState extends State<WorkshopPage> {
     }
   }
 
-  Future<void> _play(Map w) async {
-    try {
-      final j = await ApiClient.post('/api/workshop/${w['id']}/play', {});
-      if (mounted) {
-        showDialog(context: context, builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.sheet)),
-          title: Text('${w['name'] ?? '作品'}'),
-          content: Text(
-            '${w['desc'] ?? '无简介'}\n\n'
-            '作者：${w['author'] ?? ''}\n'
-            '游玩次数：${(j is Map ? j['plays'] : w['plays']) ?? 0}\n\n'
-            '作品是 HTML 格式，在 App 内暂以只读方式展示，'
-            '正式版会内置运行器。',
-            style: const TextStyle(fontSize: 13, height: 1.7)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context),
-                child: const Text('关闭')),
-          ],
-        ));
-      }
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {
