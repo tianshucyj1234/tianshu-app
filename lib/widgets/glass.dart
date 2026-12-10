@@ -7,7 +7,8 @@ import '../core/theme.dart';
 /// 点阵波浪背景：柔软纱幔式起伏（青灰基调）
 class MeshWavesBackground extends StatefulWidget {
   final Widget child;
-  const MeshWavesBackground({super.key, required this.child});
+  final bool dark;
+  const MeshWavesBackground({super.key, required this.child, this.dark = false});
 
   @override
   State<MeshWavesBackground> createState() => _MeshWavesBackgroundState();
@@ -30,7 +31,7 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
           builder: (c, _) => ImageFiltered(
             imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: CustomPaint(
-              painter: _MeshPainter(_c.value),
+              painter: _MeshPainter(_c.value, widget.dark),
             ),
           ),
         ),
@@ -42,7 +43,8 @@ class _MeshWavesBackgroundState extends State<MeshWavesBackground>
 
 class _MeshPainter extends CustomPainter {
   final double t;
-  _MeshPainter(this.t);
+  final bool dark;
+  _MeshPainter(this.t, this.dark);
 
   // 每一块：中心、半径、颜色、透明度、相位
   static const _blobs = [
@@ -62,7 +64,9 @@ class _MeshPainter extends CustomPainter {
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFFEFF5F5), Color(0xFFE4EEEE), Color(0xFFF6F8F7)],
+          colors: dark
+              ? [const Color(0xFF0E1617), const Color(0xFF121C1D), const Color(0xFF0B1213)]
+              : [const Color(0xFFEFF5F5), const Color(0xFFE4EEEE), const Color(0xFFF6F8F7)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
@@ -120,7 +124,7 @@ class _MeshPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MeshPainter old) => old.t != t;
+  bool shouldRepaint(_MeshPainter old) => old.t != t || old.dark != dark;
 }
 
 /// 玻璃态容器
@@ -206,7 +210,10 @@ class GlassBubble extends StatelessWidget {
 class GlassNavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
-  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  /// 每栏的红点数字（0 或空表示不显示）
+  final Map<int, int> badges;
+  const GlassNavBar({super.key, required this.index, required this.onSelect,
+      this.badges = const {}});
 
   static const _items = [
     (Icons.home_outlined, Icons.home, '首页'),
@@ -250,6 +257,7 @@ class GlassNavBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Stack(clipBehavior: Clip.none, children: [
                     Icon(on ? it.$2 : it.$1, size: 21,
                         color: on
                             ? const Color(0xFF2E4E50)
@@ -261,6 +269,25 @@ class GlassNavBar extends StatelessWidget {
                             color: on
                                 ? const Color(0xFF2E4E50)
                                 : const Color(0xFF7A9193))),
+                    if ((badges[i] ?? 0) > 0)
+                      Positioned(right: -7, top: -3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 1),
+                          constraints: const BoxConstraints(minWidth: 15),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFC0392B),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            (badges[i]! > 99) ? '99+' : '${badges[i]}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 9,
+                                height: 1.3, color: Colors.white,
+                                fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ]),
                   ]),
                 ),
               );
