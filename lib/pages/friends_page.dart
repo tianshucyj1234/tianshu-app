@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import '../core/api.dart';
+import '../core/theme.dart';
+import '../widgets/post_card.dart';
+
+class FriendsPage extends StatefulWidget {
+  const FriendsPage({super.key});
+  @override
+  State<FriendsPage> createState() => _FriendsPageState();
+}
+
+class _FriendsPageState extends State<FriendsPage> {
+  List _reqs = [];
+  List _friends = [];
+  bool _loading = true;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final r = await ApiClient.get('/api/friends/requests');
+      final f = await ApiClient.get('/api/friends/list');
+      setState(() {
+        _reqs = (r is List) ? r : [];
+        _friends = (f is List) ? f : [];
+        _loading = false;
+      });
+    } catch (_) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _accept(String name) async {
+    try {
+      await ApiClient.post('/api/friends/accept', {'name': name});
+      _load();
+    } catch (_) {}
+  }
+
+  Future<void> _reject(String name) async {
+    try {
+      await ApiClient.post('/api/friends/reject', {'name': name});
+      _load();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('好友'), actions: [
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
+      ]),
+      body: _loading
+          ? const SkeletonList(count: 3)
+          : ListView(padding: const EdgeInsets.all(14), children: [
+              if (_reqs.isNotEmpty) ...[
+                Text('待处理申请',
+                    style: TextStyle(fontSize: 12,
+                        color: Colors.black.withOpacity(0.42))),
+                const SizedBox(height: 8),
+                ..._reqs.map((r) {
+                  final m = r as Map;
+                  final who = '${m['from_user'] ?? m['from'] ?? m['name'] ?? ''}';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text(
+                          who.isEmpty ? '?' : who.characters.first,
+                          style: const TextStyle(fontSize: 13))),
+                      title: Text(who),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => _reject(who)),
+                        IconButton.filled(
+                          icon: const Icon(Icons.check, size: 18),
+                          onPressed: () => _accept(who)),
+                      ]),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 18),
+              ],
+              Text('我的好友',
+                  style: TextStyle(fontSize: 12,
+                      color: Colors.black.withOpacity(0.42))),
+              const SizedBox(height: 8),
+              if (_friends.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 40),
+                  child: Center(child: Text('还没有好友',
+                      style: TextStyle(fontSize: 13,
+                          color: Colors.black.withOpacity(0.3)))),
+                )
+              else
+                ..._friends.map((f) {
+                  final m = f as Map;
+                  final who = '${m['name'] ?? m['friend'] ?? ''}';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text(
+                          who.isEmpty ? '?' : who.characters.first,
+                          style: const TextStyle(fontSize: 13))),
+                      title: Text(who),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                    ),
+                  );
+                }),
+            ]),
+    );
+  }
+}
