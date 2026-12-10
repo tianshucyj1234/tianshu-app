@@ -27,6 +27,7 @@ class _UserPageState extends State<UserPage> {
   bool _sent = false;
   bool _following = false;
   int _followers = 0;
+  bool _online = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -48,6 +49,13 @@ class _UserPageState extends State<UserPage> {
         final p = await ApiClient.get(
             '/api/profile?name=${Uri.encodeComponent(widget.name)}');
         if (p is Map) pf = p;
+      } catch (_) {}
+      try {
+        final on = await ApiClient.get('/api/online?limit=200');
+        if (on is List) {
+          setState(() => _online =
+              on.any((e) => '$e' == widget.name));
+        }
       } catch (_) {}
       try {
         final fs = await ApiClient.get(
@@ -197,6 +205,7 @@ class _UserPageState extends State<UserPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(children: [
+                          Stack(clipBehavior: Clip.none, children: [
                           CircleAvatar(
                             radius: 32,
                             backgroundColor: const Color(0xFFDCEBEC),
@@ -210,6 +219,19 @@ class _UserPageState extends State<UserPage> {
                                         color: Color(0xFF2E4E50)))
                                 : null,
                           ),
+                          if (_online)
+                            Positioned(right: 2, bottom: 2,
+                              child: Container(
+                                width: 13, height: 13,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF2E7D4F),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.white, width: 2),
+                                ),
+                              ),
+                            ),
+                          ]),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(
