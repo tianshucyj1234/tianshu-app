@@ -8,6 +8,7 @@ import '../widgets/badges.dart';
 import '../widgets/glass.dart';
 import '../widgets/post_card.dart';
 import 'chat_page.dart';
+import 'follow_page.dart';
 import 'post_page.dart';
 
 class UserPage extends StatefulWidget {
@@ -247,8 +248,14 @@ class _UserPageState extends State<UserPage> {
                                   Text('$xp 经验', style: AppText.meta),
                                 ]),
                                 const SizedBox(height: 4),
-                                Text('编号 ${no ?? '-'} · $_followers 粉丝',
-                                    style: AppText.meta),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                          builder: (_) => const FollowPage())),
+                                  child: Text(
+                                      '编号 ${no ?? '-'} · $_followers 粉丝',
+                                      style: AppText.meta),
+                                ),
                               ],
                             ),
                           ),
