@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/theme.dart';
 import '../widgets/compose_sheet.dart';
 import '../widgets/post_card.dart';
+import 'notices_page.dart';
 import 'post_page.dart';
+import 'search_page.dart';
 
+/// 首页：顶部大标题 + 搜索条 + 分组卡片流（参考 Coze 的留白与分组）
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
   @override
@@ -34,16 +38,19 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     }
   }
 
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 6) return '夜深了';
+    if (h < 11) return '早上好';
+    if (h < 14) return '中午好';
+    if (h < 18) return '下午好';
+    return '晚上好';
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('天枢论坛', style: TextStyle(letterSpacing: 4)),
-        actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
-        ],
-      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final ok = await showModalBottomSheet<bool>(
@@ -54,27 +61,120 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         },
         child: const Icon(Icons.add),
       ),
-      body: _loading
-          ? const SkeletonList()
-          : _err != null
-              ? ErrorState(message: _err!, onRetry: _load)
-              : _posts.isEmpty
-                  ? const EmptyState(title: '还没有帖子', hint: '点右下角 + 发第一帖')
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
-                        itemCount: _posts.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (c, i) => PostCard(
-                          post: _posts[i],
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PostPage(post: _posts[i])),
-                          ),
-                        ),
-                      ),
-                    ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: CustomScrollView(slivers: [
+            SliverToBoxAdapter(child: _header()),
+            if (_loading)
+              const SliverToBoxAdapter(child: SizedBox(height: 220,
+                  child: Center(child: CircularProgressIndicator())))
+            else if (_err != null)
+              SliverFillRemaining(hasScrollBody: false,
+                  child: ErrorState(message: _err!, onRetry: _load))
+            else if (_posts.isEmpty)
+              const SliverFillRemaining(hasScrollBody: false,
+                  child: EmptyState(title: '还没有帖子',
+                      hint: '点右下角 + 发第一帖'))
+            else ...[
+              SliverToBoxAdapter(child: _sectionHeader('最新', '${_posts.length} 篇')),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.page, 0,
+                    AppSpace.page, 100),
+                sliver: SliverList.separated(
+                  itemCount: _posts.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (c, i) => PostCard(
+                    post: _posts[i],
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => PostPage(post: _posts[i]))),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.page, 8, AppSpace.page, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_greeting(), style: AppText.meta),
+                const SizedBox(height: 4),
+                const Text('天枢论坛', style: AppText.h1),
+              ],
+            )),
+            _iconBtn(Icons.notifications_none_rounded, () {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const NoticesPage()));
+            }),
+            const SizedBox(width: 6),
+            _iconBtn(Icons.search_rounded, () {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SearchPage()));
+            }),
+          ]),
+          const SizedBox(height: 16),
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SearchPage())),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColor.line),
+              ),
+              child: Row(children: [
+                Icon(Icons.search, size: 17,
+                    color: Colors.black.withOpacity(0.28)),
+                const SizedBox(width: 10),
+                Text('搜帖子、用户',
+                    style: TextStyle(fontSize: 13.5,
+                        color: Colors.black.withOpacity(0.32))),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconBtn(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 38, height: 38,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColor.line),
+        ),
+        child: Icon(icon, size: 18, color: AppColor.ink),
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title, String right) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.page, 18, AppSpace.page, 12),
+      child: Row(children: [
+        Text(title, style: const TextStyle(fontSize: 14.5,
+            fontWeight: FontWeight.w600, color: AppColor.ink)),
+        const SizedBox(width: 8),
+        Text(right, style: AppText.meta),
+      ]),
     );
   }
 }
