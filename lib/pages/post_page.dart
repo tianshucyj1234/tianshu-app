@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'user_page.dart';
 
 class PostPage extends StatefulWidget {
   final Post post;
@@ -64,15 +65,19 @@ class _PostPageState extends State<PostPage> {
                       style: const TextStyle(fontSize: 22,
                           fontWeight: FontWeight.w600, height: 1.4)),
                   const SizedBox(height: 10),
-                  Row(children: [
-                    CircleAvatar(radius: 12,
-                      child: Text(p.author.characters.first,
-                          style: const TextStyle(fontSize: 10))),
-                    const SizedBox(width: 8),
-                    Text('${p.author} · ${timeAgo(p.ts)}',
-                        style: TextStyle(fontSize: 12,
-                            color: Colors.black.withOpacity(0.45))),
-                  ]),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => UserPage(name: p.author))),
+                    child: Row(children: [
+                      CircleAvatar(radius: 12,
+                        child: Text(p.author.characters.first,
+                            style: const TextStyle(fontSize: 10))),
+                      const SizedBox(width: 8),
+                      Text('${p.author} · ${timeAgo(p.ts)}',
+                          style: TextStyle(fontSize: 12,
+                              color: Colors.black.withOpacity(0.45))),
+                    ]),
+                  ),
                   const SizedBox(height: 20),
                   SelectableText(p.body,
                       style: const TextStyle(fontSize: 15, height: 1.95)),
