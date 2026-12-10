@@ -8,6 +8,7 @@ import '../widgets/badges.dart';
 import '../widgets/glass.dart';
 import 'root_page.dart';
 import 'badges_page.dart';
+import 'avatar_page.dart';
 import 'upload_page.dart';
 import 'admin_page.dart';
 import 'login_page.dart';
@@ -114,7 +115,7 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     GestureDetector(
                       onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                              builder: (_) => const UploadPage())),
+                              builder: (_) => const AvatarPage())),
                       child: Stack(clipBehavior: Clip.none, children: [
                         CircleAvatar(radius: 30,
                           backgroundColor: const Color(0xFFDCEBEC),
