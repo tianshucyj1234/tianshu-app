@@ -3,6 +3,7 @@ import '../core/api.dart';
 import '../core/local_db.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
+import '../widgets/glass.dart';
 
 /// Agent 控制台：下任务 → 看它一步步调工具 → 拿结果
 class AgentPage extends StatefulWidget {
@@ -194,13 +195,9 @@ class _AgentPageState extends State<AgentPage> {
                 const SizedBox(height: 6),
               ],
               if (_answer != null)
-                Card(
-                  color: Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SelectableText(_answer!,
+                GlassCard(
+                  child: SelectableText(_answer!,
                         style: const TextStyle(fontSize: 14.5, height: 1.9)),
-                  ),
                 ),
               if (_answer == null && _error == null && !_running) ...[
                 const SizedBox(height: 60),
@@ -250,9 +247,10 @@ class _AgentPageState extends State<AgentPage> {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppColor.line)),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.55),
+              border: Border(
+                  top: BorderSide(color: Colors.white.withOpacity(.7))),
             ),
             child: Row(children: [
               Expanded(child: TextField(
