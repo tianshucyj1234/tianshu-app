@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/drafts.dart';
 import '../core/api.dart';
 import '../core/session.dart';
 import '../core/models.dart';
@@ -88,6 +89,23 @@ class _ComposeSheetState extends State<ComposeSheet> {
     super.initState();
     _loadDraft();
     _body.addListener(_saveDraft);
+  }
+
+  Future<void> _saveToList() async {
+    final t = _title.text.trim();
+    final b = _body.text.trim();
+    if (t.isEmpty && b.isEmpty) return;
+    await Drafts.save(Draft(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      board: _board,
+      title: t,
+      body: b,
+      ts: DateTime.now().millisecondsSinceEpoch,
+    ));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已存到草稿箱')));
+    }
   }
 
   @override
