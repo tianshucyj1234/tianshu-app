@@ -40,6 +40,37 @@ jobs:
             sed -i 's|<application|<application android:usesCleartextTraffic="true"|' $M
           grep -n 'usesCleartextTraffic' $M
 
+      - name: 关闭 release lint（规避 AGP lint 崩溃）
+        run: |
+          for F in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$F" ] || continue
+            if grep -q "lint {" "$F"; then continue; fi
+            if echo "$F" | grep -q kts; then
+              python3 - "$F" <<'PYEOF'
+import sys,re
+p=sys.argv[1]; s=open(p).read()
+s=s.replace("android {", "android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }", 1)
+open(p,'w').write(s)
+PYEOF
+            else
+              python3 - "$F" <<'PYEOF'
+import sys
+p=sys.argv[1]; s=open(p).read()
+s=s.replace("android {", "android {
+    lintOptions {
+        checkReleaseBuilds false
+        abortOnError false
+    }", 1)
+open(p,'w').write(s)
+PYEOF
+            fi
+            echo "patched $F"
+          done
+
       - name: 还原自写源码
         run: |
           rm -rf lib
