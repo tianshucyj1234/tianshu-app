@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/api.dart';
 import '../core/session.dart';
+import '../core/network.dart';
 import '../core/theme.dart';
 import '../widgets/glass.dart';
 
@@ -40,7 +41,35 @@ class _UploadPageState extends State<UploadPage> {
 
   Future<void> _upload() async {
     if (_file == null) return;
-    final me = SessionScope.of(context).name ?? '访客';
+    final session = SessionScope.of(context);
+    final net = session.net;
+
+    // 移动数据下，大文件先确认（避免流量突增）
+    if (net.cellular) {
+      final mb = (_file!.lengthSync() / 1024 / 1024);
+      if (mb > 5) {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('正在使用移动数据'),
+            content: Text('这个文件约 ${mb.toStringAsFixed(1)}MB，'
+                '上传会消耗同等流量。\n建议连上 WiFi 再传。'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false),
+                  child: const Text('等 WiFi')),
+              FilledButton(onPressed: () => Navigator.pop(context, true),
+                  child: const Text('继续上传')),
+            ],
+          ),
+        );
+        if (ok != true) return;
+      }
+    }
+    if (!net.online) {
+      setState(() => _err = '当前没有网络，连上后再试');
+      return;
+    }
+    final me = session.name ?? '访客';
     setState(() { _busy = true; _err = null; _result = null; });
     try {
       final url = await ApiClient.uploadMedia(_file!, me);
@@ -59,6 +88,26 @@ class _UploadPageState extends State<UploadPage> {
       appBar: AppBar(title: const Text('上传')),
       body: MeshWavesBackground(
         child: ListView(padding: const EdgeInsets.all(18), children: [
+          Builder(builder: (c) {
+            final net = SessionScope.of(c).net;
+            if (!net.cellular) return const SizedBox.shrink();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4E5),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(children: [
+                Icon(Icons.signal_cellular_alt, size: 16,
+                    color: Color(0xFFB26A00)),
+                SizedBox(width: 8),
+                Expanded(child: Text('当前为移动数据，上传会消耗流量',
+                    style: TextStyle(fontSize: 12,
+                        color: Color(0xFFB26A00)))),
+              ]),
+            );
+          }),
           GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
