@@ -13,7 +13,7 @@ class RootPage extends StatefulWidget {
 class _RootPageState extends State<RootPage> {
   int _index = 0;
 
-  static const _pages = [
+  final List<Widget> _pages = const [
     HomeTab(), BoardsTab(), MessagesTab(), MeTab(),
   ];
 
