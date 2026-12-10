@@ -97,6 +97,45 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
     }
   }
 
+  Future<void> _editProfile() async {
+    final me = SessionScope.of(context).name ?? '';
+    final c = TextEditingController();
+    try {
+      final pf = await ApiClient.get(
+          '/api/profile?name=${Uri.encodeComponent(me)}');
+      if (pf is Map) c.text = '${pf['bio'] ?? ''}';
+    } catch (_) {}
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('个性签名'),
+        content: TextField(controller: c, maxLines: 4,
+            decoration: const InputDecoration(
+                hintText: '一句话介绍自己（最多 200 字）')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(d, true),
+              child: const Text('保存')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ApiClient.post('/api/profile',
+          {'name': me, 'bio': c.text.trim().substring(0, c.text.trim().length)});
+      _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('签名已保存')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存失败：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -143,8 +182,16 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, style: const TextStyle(fontSize: 18,
-                            fontWeight: FontWeight.w600)),
+                        GestureDetector(
+                          onTap: _editProfile,
+                          child: Row(children: [
+                            Text(name, style: const TextStyle(fontSize: 18,
+                                fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 6),
+                            Icon(Icons.edit_outlined, size: 14,
+                                color: Colors.black.withOpacity(.35)),
+                          ]),
+                        ),
                         const SizedBox(height: 6),
                         Row(children: [
                           TitleChip(title: _title),
@@ -286,6 +333,13 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                             color: Colors.black45)),
                     trailing: const Icon(Icons.chevron_right, size: 16),
                     onTap: () {
+                      // 已记住密钥 → 直接进；否则弹框输入
+                      if (session.isAdmin) {
+                        Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => AdminPage(
+                                adminKey: session.adminKey)));
+                        return;
+                      }
                       final ctrl = TextEditingController();
                       showDialog<bool>(
                         context: context,
