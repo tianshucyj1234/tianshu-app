@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 import 'root_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -47,61 +48,80 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('天枢论坛',
-                  style: TextStyle(fontSize: 40, letterSpacing: 10,
-                      color: AppColor.ink)),
-              const SizedBox(height: 8),
-              Text('TIANSHU FORUM',
-                  style: TextStyle(fontSize: 11, letterSpacing: 5,
-                      color: Colors.black.withOpacity(0.42))),
-              const SizedBox(height: 40),
-              TextField(controller: _user,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                      labelText: '用户名', prefixIcon: Icon(Icons.person_outline))),
-              const SizedBox(height: 14),
-              TextField(controller: _pw, obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
-                      labelText: '密码', prefixIcon: Icon(Icons.lock_outline))),
-              if (_reg) ...[
-                const SizedBox(height: 14),
-                TextField(controller: _phone, maxLength: 11,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                        labelText: '手机号（一证一号）',
-                        prefixIcon: Icon(Icons.smartphone))),
-              ],
-              if (_err != null) ...[
-                const SizedBox(height: 10),
-                Align(alignment: Alignment.centerLeft,
-                  child: Text(_err!, style: const TextStyle(
-                      color: Colors.redAccent, fontSize: 13))),
-              ],
-              const SizedBox(height: 22),
-              SizedBox(width: double.infinity, height: 50,
-                child: FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy
-                      ? const SizedBox(width: 18, height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2,
-                              color: Colors.white))
-                      : Text(_reg ? '注册并登录' : '登录',
-                          style: const TextStyle(fontSize: 15)),
-                )),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => setState(() { _reg = !_reg; _err = null; }),
-                child: Text(_reg ? '已有账号，去登录' : '没有账号，去注册',
-                    style: const TextStyle(fontSize: 13)),
-              ),
-            ]),
+      backgroundColor: Colors.transparent,
+      body: MeshWavesBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 26),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('天枢论坛', style: TextStyle(
+                    fontSize: 32, letterSpacing: 10, fontWeight: FontWeight.w500,
+                    color: Color(0xFF22383A))),
+                const SizedBox(height: 8),
+                Text('TIANSHU FORUM', style: TextStyle(
+                    fontSize: 10, letterSpacing: 5,
+                    color: const Color(0xFF22383A).withOpacity(.42))),
+                const SizedBox(height: 34),
+                GlassCard(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                  radius: 20,
+                  blur: 22,
+                  child: Column(children: [
+                    TextField(controller: _user,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                            labelText: '用户名',
+                            prefixIcon: Icon(Icons.person_outline, size: 19))),
+                    const SizedBox(height: 14),
+                    TextField(controller: _pw, obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        decoration: const InputDecoration(
+                            labelText: '密码',
+                            prefixIcon: Icon(Icons.lock_outline, size: 19))),
+                    if (_reg) ...[
+                      const SizedBox(height: 14),
+                      TextField(controller: _phone, maxLength: 11,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                              labelText: '手机号（一证一号）',
+                              prefixIcon: Icon(Icons.smartphone, size: 19))),
+                    ],
+                    if (_err != null) ...[
+                      const SizedBox(height: 10),
+                      Align(alignment: Alignment.centerLeft,
+                        child: Text(_err!, style: const TextStyle(
+                            color: AppColor.danger, fontSize: 12.5))),
+                    ],
+                    const SizedBox(height: 20),
+                    SizedBox(width: double.infinity, height: 48,
+                      child: FilledButton(
+                        onPressed: _busy ? null : _submit,
+                        child: _busy
+                            ? const SizedBox(width: 18, height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
+                            : Text(_reg ? '注册并登录' : '登录',
+                                style: const TextStyle(fontSize: 15,
+                                    letterSpacing: 2)),
+                      )),
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _reg = !_reg; _err = null;
+                      }),
+                      child: Text(_reg ? '已有账号，去登录' : '没有账号，去注册',
+                          style: const TextStyle(fontSize: 12.5)),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 26),
+                Text('北斗七阶 · 私人社区', style: TextStyle(
+                    fontSize: 10.5, letterSpacing: 2,
+                    color: const Color(0xFF22383A).withOpacity(.3))),
+              ]),
+            ),
           ),
         ),
       ),
