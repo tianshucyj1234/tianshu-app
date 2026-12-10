@@ -64,6 +64,25 @@ class _BadgesPageState extends State<BadgesPage> {
     setState(() => _loading = false);
   }
 
+  Future<void> _equip(String t) async {
+    final me = SessionScope.of(context).name ?? '';
+    try {
+      await ApiClient.post('/api/profile', {'name': me, 'title': t});
+      if (!mounted) return;
+      setState(() => _title = t);
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('称号已佩戴')));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('佩戴失败：${e.message}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('佩戴失败：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -124,6 +143,22 @@ class _BadgesPageState extends State<BadgesPage> {
                         Expanded(child: Text(e.value, style: TextStyle(
                             fontSize: 12, height: 1.6,
                             color: Colors.black.withOpacity(0.5)))),
+                        if (e.key != _title)
+                          SizedBox(
+                            height: 30,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 30),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                  textStyle: const TextStyle(fontSize: 11.5)),
+                              onPressed: () => _equip(e.key),
+                              child: const Text('佩戴'),
+                            ),
+                          )
+                        else
+                          const Text('已佩戴', style: TextStyle(
+                              fontSize: 11, color: Color(0xFF2E7D4F))),
                       ]),
                     )),
                 const SizedBox(height: 20),
