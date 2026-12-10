@@ -97,7 +97,7 @@ class _AgentPageState extends State<AgentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Agent 助手'), actions: [
+      appBar: AppBar(title: const Text('AI Agent'), actions: [
         IconButton(
           onPressed: () async {
             try {
@@ -216,6 +216,7 @@ class _AgentPageState extends State<AgentPage> {
                     '服务器磁盘还剩多少',
                     '最近 5 篇帖子讲什么',
                     '搜一下和 AI 有关的帖子',
+                    '帮我设计一个插件',
                   ].map((t) => ActionChip(
                     label: Text(t, style: const TextStyle(fontSize: 12)),
                     onPressed: () {
