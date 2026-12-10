@@ -13,6 +13,7 @@ class Session extends ChangeNotifier {
   bool _dark = false;
   String _accent = 'cyan';
   bool _saveData = true;
+  String _adminKey = '';
   final net = NetStatus();
 
   String? get token => _token;
@@ -21,6 +22,8 @@ class Session extends ChangeNotifier {
   bool get dark => _dark;
   String get accent => _accent;
   bool get saveData => _saveData;
+  String get adminKey => _adminKey;
+  bool get isAdmin => _adminKey.isNotEmpty;
   bool get loggedIn => _token != null && _token!.isNotEmpty;
 
   Session() {
@@ -45,6 +48,7 @@ class Session extends ChangeNotifier {
     _dark = (p['dark'] == '1');
     _accent = p['accent'] ?? 'cyan';
     _saveData = (p['saveData'] ?? '1') == '1';
+    _adminKey = p['adminKey'] ?? '';
     _ready = true;
     notifyListeners();
   }
@@ -75,6 +79,12 @@ class Session extends ChangeNotifier {
         break;
       }
     }
+  }
+
+  Future<void> setAdminKey(String v) async {
+    _adminKey = v;
+    await Prefs.setAdminKey(v);
+    notifyListeners();
   }
 
   Future<void> toggleSaveData() async {
