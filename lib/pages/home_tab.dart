@@ -55,7 +55,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
         child: const Icon(Icons.add),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : _err != null
               ? ErrorState(message: _err!, onRetry: _load)
               : _posts.isEmpty
@@ -63,7 +63,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 96),
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
                         itemCount: _posts.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (c, i) => PostCard(
