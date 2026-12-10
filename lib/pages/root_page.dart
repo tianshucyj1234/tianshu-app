@@ -59,7 +59,18 @@ class _RootPageState extends State<RootPage> {
       drawerEnableOpenDragGesture: true,
       body: Column(children: [
         OfflineBanner(),
-        Expanded(child: IndexedStack(index: _index, children: _pages)),
+        Expanded(
+          child: IndexedStack(
+            index: _index,
+            children: List.generate(_pages.length, (i) {
+              // 非当前页停止动画/重绘，切换更顺滑
+              return TickerMode(
+                enabled: i == _index,
+                child: RepaintBoundary(child: _pages[i]),
+              );
+            }),
+          ),
+        ),
       ]),
       bottomNavigationBar: GlassNavBar(
         index: _index,
