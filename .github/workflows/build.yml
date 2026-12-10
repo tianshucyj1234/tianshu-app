@@ -30,6 +30,13 @@ jobs:
       - name: 生成安卓平台文件
         run: flutter create --platforms=android --org top.tianshucy --project-name tianshu .
 
+      - name: 补网络权限（release 包必需）
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' $M || \
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
+          grep -n 'INTERNET' $M
+
       - name: 还原自写源码
         run: |
           rm -rf lib
