@@ -50,7 +50,20 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: MeshWavesBackground(
-        child: SafeArea(
+        child: Stack(children: [
+          // 登录页光晕：极淡，只做层次
+          Positioned(top: -60, left: 0, right: 0,
+            child: Center(child: Container(
+              width: 280, height: 280,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  Color(0x337FA9AD), Color(0x00000000),
+                ]),
+              ),
+            )),
+          ),
+          SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 26),
@@ -124,6 +137,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
+        ]),
       ),
     );
   }
