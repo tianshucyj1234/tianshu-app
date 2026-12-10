@@ -12,6 +12,16 @@ class LevelPage extends StatefulWidget {
   State<LevelPage> createState() => _LevelPageState();
 }
 
+/// 特权定义（本地，不依赖服务器版本）
+const localPrivileges = <int, List<String>>{
+  1: ["自定义个人签名（更长）"],
+  2: ["可佩戴稀有称号"],
+  3: ["藏书阁投稿免审核额度（每周 1 篇）"],
+  4: ["可置顶自己的一帖 24 小时"],
+  5: ["可发起一次投票"],
+  6: ["称号显示特殊边框"],
+};
+
 class _LevelPageState extends State<LevelPage> {
   Map? _d;
   bool _loading = true;
@@ -41,8 +51,15 @@ class _LevelPageState extends State<LevelPage> {
     final xp = (_d?['xp'] is num) ? (_d!['xp'] as num).toInt() : 0;
     final points = (_d?['points'] is num) ? (_d!['points'] as num).toInt() : 0;
     final toNext = (_d?['toNext'] is num) ? (_d!['toNext'] as num).toInt() : 0;
-    final unlocked = (_d?['unlocked'] is List) ? _d!['unlocked'] as List : [];
-    final locked = (_d?['locked'] is List) ? _d!['locked'] as List : [];
+    // 本地计算：等级达到即解锁（不依赖服务器返回的文案）
+    final unlocked = <Map>[];
+    final locked = <Map>[];
+    localPrivileges.forEach((need, items) {
+      for (final t in items) {
+        final m = {'need': need, 'text': t};
+        (lv >= need ? unlocked : locked).add(m);
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.transparent,
