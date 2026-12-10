@@ -13,6 +13,8 @@ import 'notices_page.dart';
 import 'search_page.dart';
 import 'my_posts_page.dart';
 import 'upload_page.dart';
+import 'creator_page.dart';
+import 'inbox_page.dart';
 import 'friends_page.dart';
 import 'plugins_page.dart';
 import 'workshop_page.dart';
@@ -221,6 +223,22 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     title: const Text('深色模式'),
                     value: session.dark,
                     onChanged: (_) => session.toggleDark(),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.inbox_outlined),
+                    title: const Text('收件箱'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const InboxPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.brush_outlined),
+                    title: const Text('创作者中心'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CreatorPage())),
                   ),
                   const Divider(height: 1),
                   ListTile(
