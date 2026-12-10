@@ -1,9 +1,14 @@
-/// 用户主页
+/// 用户主页：头像 / 称号 / 签名 / 他的帖子 / 加好友
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
+import '../widgets/badges.dart';
+import '../widgets/glass.dart';
 import '../widgets/post_card.dart';
+import 'chat_page.dart';
+import 'post_page.dart';
 
 class UserPage extends StatefulWidget {
   final String name;
@@ -13,30 +18,42 @@ class UserPage extends StatefulWidget {
 }
 
 class _UserPageState extends State<UserPage> {
+  Map? _user;
   Map? _profile;
   List<Post> _posts = const [];
   bool _loading = true;
+  bool _isMe = false;
+  bool _sent = false;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
     setState(() => _loading = true);
+    final me = SessionScope.of(context).name ?? '';
     try {
       final us = await ApiClient.get(
           '/api/users?q=${Uri.encodeComponent(widget.name)}');
       Map? hit;
       if (us is List) {
         for (final x in us) {
-          if (x is Map && x['name'] == widget.name) hit = x;
+          if (x is Map && '${x['name']}' == widget.name) hit = x;
         }
       }
-      final ps = await ApiClient.get('/api/posts');
-      final mine = Post.listFrom(ps)
-          .where((p) => p.author == widget.name).toList();
+      Map? pf;
+      try {
+        final p = await ApiClient.get(
+            '/api/profile?name=${Uri.encodeComponent(widget.name)}');
+        if (p is Map) pf = p;
+      } catch (_) {}
+      final ps = await ApiClient.get('/api/posts?limit=200');
       setState(() {
-        _profile = hit;
-        _posts = mine;
+        _user = hit;
+        _profile = pf;
+        _isMe = me == widget.name;
+        _posts = Post.listFrom(ps)
+            .where((p) => p.author == widget.name)
+            .toList();
         _loading = false;
       });
     } catch (_) {
@@ -44,55 +61,190 @@ class _UserPageState extends State<UserPage> {
     }
   }
 
+  Future<void> _openChat() async {
+    final me = SessionScope.of(context).name ?? '';
+    if (me.isEmpty) return;
+    try {
+      final j = await ApiClient.get(
+          '/api/convs?member=${Uri.encodeComponent(me)}');
+      Map? hit;
+      if (j is List) {
+        for (final c in j) {
+          final m = c as Map;
+          final mem = (m['members'] is List)
+              ? (m['members'] as List).map((e) => '$e').toList()
+              : <String>[];
+          if (mem.contains(widget.name) && mem.length <= 2) hit = m;
+        }
+      }
+      String convId;
+      String convName;
+      if (hit != null) {
+        convId = '${hit['id']}';
+        convName = '${hit['name']}';
+      } else {
+        final r = await ApiClient.post('/api/convs', {
+          'name': '$me 与 ${widget.name}',
+          'owner': me,
+          'members': '$me,${widget.name}',
+        });
+        convId = '${(r as Map)['id']}';
+        convName = '$me 与 ${widget.name}';
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ChatPage(convId: convId, title: convName)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('打开会话失败：$e')));
+    }
+  }
+
+  Future<void> _addFriend() async {
+    try {
+      await ApiClient.post('/api/friends/request', {'name': widget.name});
+      if (!mounted) return;
+      setState(() => _sent = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('已向 ${widget.name} 发送申请')));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('失败：${e.message}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('失败：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = widget.name;
-    final xp = (_profile?['xp'] is num) ? (_profile!['xp'] as num).toInt() : 0;
-    final no = _profile?['no'];
+    final xp = (_user?['xp'] is num) ? (_user!['xp'] as num).toInt() : 0;
+    final no = _user?['no'];
+    final avatar = '${_profile?['avatar'] ?? ''}';
+    final bio = '${_profile?['bio'] ?? ''}';
+    final title = '${_profile?['title'] ?? 'newbie'}';
+    final badges = _profile?['badges'];
+    final badgeList = (badges is List)
+        ? badges.map((e) => '$e').toList()
+        : <String>[];
+
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          IconButton(onPressed: _load,
+              icon: const Icon(Icons.refresh, size: 20)),
+        ],
+      ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(children: [
-                    CircleAvatar(radius: 28,
-                      child: Text(name.characters.first,
-                          style: const TextStyle(fontSize: 20))),
-                    const SizedBox(width: 16),
-                    Expanded(child: Column(
+          ? const SkeletonList(count: 3)
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                children: [
+                  GlassCard(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, style: const TextStyle(fontSize: 18,
-                            fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Text('经验 $xp${no != null ? ' · 编号 $no' : ''} · ${_posts.length} 帖',
-                            style: TextStyle(fontSize: 12.5,
-                                color: Colors.black.withOpacity(0.45))),
+                        Row(children: [
+                          CircleAvatar(
+                            radius: 32,
+                            backgroundColor: const Color(0xFFDCEBEC),
+                            backgroundImage: avatar.isEmpty
+                                ? null
+                                : NetworkImage(avatar),
+                            child: avatar.isEmpty
+                                ? Text(
+                                    name.isEmpty ? '?' : name.characters.first,
+                                    style: const TextStyle(fontSize: 22,
+                                        color: Color(0xFF2E4E50)))
+                                : null,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 6),
+                                Row(children: [
+                                  TitleChip(title: title),
+                                  const SizedBox(width: 8),
+                                  Text('$xp 经验', style: AppText.meta),
+                                ]),
+                                const SizedBox(height: 4),
+                                Text('编号 ${no ?? '-'}', style: AppText.meta),
+                              ],
+                            ),
+                          ),
+                        ]),
+                        if (bio.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Text(bio, style: TextStyle(fontSize: 13,
+                              height: 1.7,
+                              color: Colors.black.withOpacity(.62))),
+                        ],
+                        const SizedBox(height: 16),
+                        Row(children: [
+                          if (!_isMe)
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: _sent ? null : _addFriend,
+                                icon: const Icon(Icons.person_add_alt, size: 17),
+                                label: Text(_sent ? '已发送申请' : '加为好友'),
+                              ),
+                            ),
+                          if (!_isMe) const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _openChat,
+                              icon: const Icon(Icons.mail_outline, size: 17),
+                              label: const Text('私信'),
+                            ),
+                          ),
+                        ]),
                       ],
-                    )),
-                  ]),
-                ),
+                    ),
+                  ),
+                  if (badgeList.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text('勋章', style: AppText.section),
+                    const SizedBox(height: 10),
+                    MedalRow(ids: badgeList),
+                  ],
+                  const SizedBox(height: 20),
+                  Text('他发的帖子（${_posts.length}）', style: AppText.section),
+                  const SizedBox(height: 10),
+                  if (_posts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text('还没有发过帖子',
+                            style: TextStyle(fontSize: 12.5,
+                                color: Colors.black.withOpacity(.3))),
+                      ),
+                    )
+                  else
+                    ..._posts.map((p) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: PostCard(
+                            post: p,
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => PostPage(post: p))),
+                          ),
+                        )),
+                ],
               ),
-              const SizedBox(height: 18),
-              Text('TA 的帖子', style: TextStyle(fontSize: 13,
-                  color: Colors.black.withOpacity(0.45))),
-              const SizedBox(height: 10),
-              if (_posts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: Center(child: Text('还没有发过帖',
-                      style: TextStyle(fontSize: 13,
-                          color: Colors.black.withOpacity(0.3)))),
-                )
-              else
-                ..._posts.map((p) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PostCard(post: p),
-                )),
-            ]),
+            ),
     );
   }
 }
