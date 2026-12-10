@@ -45,9 +45,7 @@ class SideDrawer extends StatelessWidget {
       width: 288,
       child: ClipRRect(
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(22)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-          child: Container(
+        child: Container(
             color: dark
                 ? const Color(0xFF243132).withOpacity(.90)
                 : Colors.white.withOpacity(.80),
@@ -106,7 +104,6 @@ class SideDrawer extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 
