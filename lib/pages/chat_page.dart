@@ -23,6 +23,7 @@ class _ChatPageState extends State<ChatPage> {
   final _scroll = ScrollController();
   List<Map<String, Object?>> _msgs = [];
   WebSocketChannel? _ch;
+  Timer? _pollTimer;
   StreamSubscription? _sub;
   bool _connected = false;
   String _me = '';
@@ -33,8 +34,24 @@ class _ChatPageState extends State<ChatPage> {
     _boot();
   }
 
+  /// WS 没连上时，用轮询兜底，保证「实时」
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (!mounted) return;
+      try {
+        final remote = await ApiClient.get(
+            '/api/chat?conv=${Uri.encodeComponent(widget.convId)}');
+        if (remote is List && remote.length != _msgs.length) {
+          await _loadLocal();
+        }
+      } catch (_) {}
+    });
+  }
+
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _sub?.cancel();
     _ch?.sink.close();
     _input.dispose();
@@ -46,6 +63,8 @@ class _ChatPageState extends State<ChatPage> {
     _me = ApiClient.token == null ? '我' : (await _whoAmI());
     await _loadLocal();
     _connect();
+    // 无论 WS 是否成功，都开轮询兜底（WS 通时也不影响，只是多一次轻查询）
+    _startPolling();
   }
 
   Future<String> _whoAmI() async {
