@@ -62,11 +62,11 @@ class _MeshPainter extends CustomPainter {
     canvas.drawRect(
       Offset.zero & size,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: dark
-              ? [const Color(0xFF0E1617), const Color(0xFF121C1D), const Color(0xFF0B1213)]
-              : [const Color(0xFFEFF5F5), const Color(0xFFE4EEEE), const Color(0xFFF6F8F7)],
+              ? const [Color(0xFF0E1617), Color(0xFF121C1D), Color(0xFF0B1213)]
+              : const [Color(0xFFEFF5F5), Color(0xFFE4EEEE), Color(0xFFF6F8F7)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
