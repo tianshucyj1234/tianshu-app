@@ -8,6 +8,10 @@ import 'agent_page.dart';
 import 'ai_settings_page.dart';
 import 'notices_page.dart';
 import 'search_page.dart';
+import 'friends_page.dart';
+import 'plugins_page.dart';
+import 'workshop_page.dart';
+import 'admin_page.dart';
 import 'login_page.dart';
 
 class MeTab extends StatefulWidget {
@@ -42,6 +46,30 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
       setState(() { _user = hit; _myPosts = mine; _loading = false; });
     } catch (_) {
       setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openAdmin(BuildContext context) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sheet)),
+        title: const Text('进入管理端'),
+        content: TextField(controller: ctrl, obscureText: true,
+            decoration: const InputDecoration(labelText: '管理密钥')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(context, true),
+              child: const Text('进入')),
+        ],
+      ),
+    );
+    if (ok == true && ctrl.text.trim().isNotEmpty && context.mounted) {
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => AdminPage(adminKey: ctrl.text.trim())));
     }
   }
 
@@ -97,6 +125,43 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     title: const Text('我的收藏'),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () {},
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.people_outline),
+                    title: const Text('好友'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const FriendsPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.extension_outlined),
+                    title: const Text('插件中心'),
+                    subtitle: Text('本地插件与服务器插件',
+                        style: TextStyle(fontSize: 11.5,
+                            color: Colors.black.withOpacity(0.35))),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PluginsPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.sports_esports_outlined),
+                    title: const Text('创意工坊'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const WorkshopPage())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: const Text('管理端'),
+                    subtitle: Text('版本审批 / 公告 / 帖子',
+                        style: TextStyle(fontSize: 11.5,
+                            color: Colors.black.withOpacity(0.35))),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => _openAdmin(context),
                   ),
                   const Divider(height: 1),
                   ListTile(
