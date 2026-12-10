@@ -55,7 +55,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.perm_media_outlined, '媒体', const MediaPage()),
                   _item(context, Icons.leaderboard_outlined, '排行榜', const LevelPage()),
                   _group('创作'),
-                  _item(context, Icons.workshop_outlined, '创意工坊', const WorkshopPage()),
+                  _item(context, Icons.handyman_outlined, '创意工坊', const WorkshopPage()),
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
                   _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
                   _group('我的内容'),
@@ -68,8 +68,36 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.auto_awesome, 'AI Agent', const AgentPage()),
                   _item(context, Icons.key_outlined, 'AI 接入', const AiSettingsPage()),
                   _item(context, Icons.extension_outlined, '插件中心', const PluginsPage()),
-                  _item(context, Icons.admin_panel_settings_outlined, '管理端',
-                      const AdminPage()),
+                  ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    leading: Icon(Icons.admin_panel_settings_outlined, size: 19,
+                        color: dark ? Colors.white70 : AppColor.inkSoft),
+                    title: Text('管理端', style: TextStyle(fontSize: 13.5,
+                        color: dark ? Colors.white : AppColor.ink)),
+                    trailing: const Icon(Icons.chevron_right, size: 16),
+                    onTap: () {
+                      final ctrl = TextEditingController();
+                      showDialog<bool>(
+                        context: context,
+                        builder: (dctx) => AlertDialog(
+                          title: const Text('管理密钥'),
+                          content: TextField(
+                            controller: ctrl, obscureText: true,
+                            decoration: const InputDecoration(hintText: '输入管理密钥'),
+                          ),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(dctx, false),
+                                child: const Text('取消')),
+                            FilledButton(onPressed: () => Navigator.pop(dctx, true),
+                                child: const Text('进入')),
+                          ],
+                        ),
+                      ).then((ok) {
+                        if (ok == true) _go(context, AdminPage(adminKey: ctrl.text.trim()));
+                      });
+                    },
+                  ),
                   _group('设置'),
                   _switchItem(context, Icons.dark_mode_outlined, '深色模式',
                       session.dark, (_) => session.toggleDark()),
