@@ -37,6 +37,10 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
       final raw = await ApiClient.get(_cat == '关注' && me.isNotEmpty
           ? '/api/posts?follow=${Uri.encodeComponent(me)}'
           : '/api/posts');
+      try {
+        final h = await ApiClient.get('/api/hot?limit=3');
+        if (h is List) setState(() => _hot = h);
+      } catch (_) {}
       var list = Post.listFrom(raw);
       if (_cat == '热门') {
         list = List<Post>.from(list)
@@ -147,6 +151,8 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           const SizedBox(height: 14),
           _cats(),
           const SizedBox(height: 12),
+          if (_hot.isNotEmpty) _hotCard(),
+          const SizedBox(height: 4),
           GestureDetector(
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SearchPage())),
@@ -174,6 +180,7 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   String _cat = '全部';
+  List _hot = const [];
 
   Widget _cats() {
     const items = ['关注', '全部', '热门', '最新'];
@@ -206,6 +213,56 @@ class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _hotCard() {
+    final first = _hot.first as Map;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF3E6669), Color(0xFF6C9295)],
+          ),
+          boxShadow: [
+            BoxShadow(color: const Color(0xFF3E6669).withOpacity(.22),
+                blurRadius: 16, offset: const Offset(0, 6)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.local_fire_department,
+                  size: 15, color: Colors.white),
+              const SizedBox(width: 6),
+              Text('今日热议',
+                  style: TextStyle(fontSize: 11.5, letterSpacing: 1,
+                      color: Colors.white.withOpacity(.9))),
+              const Spacer(),
+              Text('${_hot.length} 条',
+                  style: TextStyle(fontSize: 10.5,
+                      color: Colors.white.withOpacity(.65))),
+            ]),
+            const SizedBox(height: 10),
+            Text('${first['title'] ?? ''}',
+                maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, height: 1.45,
+                    fontWeight: FontWeight.w600, color: Colors.white)),
+            const SizedBox(height: 8),
+            Text(
+                '${first['author'] ?? ''} · '
+                '${first['replies'] ?? 0} 评论 · ${first['likes'] ?? 0} 赞',
+                style: TextStyle(fontSize: 11,
+                    color: Colors.white.withOpacity(.72))),
+          ],
+        ),
       ),
     );
   }
