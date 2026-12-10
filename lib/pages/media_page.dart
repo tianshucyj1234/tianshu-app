@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
+import 'upload_page.dart';
 
 class MediaPage extends StatefulWidget {
   const MediaPage({super.key});
@@ -45,6 +46,15 @@ class _MediaPageState extends State<MediaPage> {
   Widget build(BuildContext context) {
     final shown = _shown;
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          await Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const UploadPage()));
+          _load();
+        },
+        icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+        label: const Text('上传'),
+      ),
       appBar: AppBar(
         title: const Text('媒体'),
         actions: [IconButton(onPressed: _load,
