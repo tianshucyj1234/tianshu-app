@@ -103,7 +103,7 @@ const accentColors = <String, Color>{
 
 const _fadeTransitions = PageTransitionsTheme(builders: {
   TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-  TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+  TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
 });
 
 ThemeData buildTheme([String accent = 'cyan']) {
