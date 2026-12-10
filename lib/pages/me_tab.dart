@@ -168,12 +168,11 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                           backgroundImage: _avatarUrl.isEmpty
                               ? null
                               : NetworkImage(ApiClient.mediaUrl(_avatarUrl)),
-                          child: _avatarUrl.isEmpty
-                              ? Text(
-                                  name.isEmpty ? '?' : name.characters.first,
-                                  style: const TextStyle(fontSize: 22,
-                                      color: Color(0xFF2E4E50)))
-                              : null),
+                          onBackgroundImageError: (_) {},
+                          child: Text(
+                              name.isEmpty ? '?' : name.characters.first,
+                              style: const TextStyle(fontSize: 22,
+                                  color: Color(0xFF2E4E50)))),
                         Positioned(right: -2, bottom: -2,
                           child: Container(
                             width: 20, height: 20,
