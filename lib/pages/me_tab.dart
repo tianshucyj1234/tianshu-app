@@ -27,6 +27,8 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
   bool _signed = false;
   int _streak = 0;
   String _title = 'newbie';
+  String _avatarUrl = '';
+  String _bio = '';
   List<String> _medals = const [];
   bool _loading = true;
 
@@ -55,6 +57,8 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
         final pf = await ApiClient.get('/api/profile?name=${Uri.encodeComponent(me)}');
         if (pf is Map) {
           title = '${pf['title'] ?? 'newbie'}';
+          _avatarUrl = '${pf['avatar'] ?? ''}';
+          _bio = '${pf['bio'] ?? ''}';
           final b = pf['badges'];
           if (b is String) medals = b.split(',').where((x) => x.isNotEmpty).toList();
           if (b is List) medals = b.map((x) => '$x').toList();
@@ -158,12 +162,17 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                           MaterialPageRoute(
                               builder: (_) => const AvatarPage())),
                       child: Stack(clipBehavior: Clip.none, children: [
-                        CircleAvatar(radius: 30,
+                        CircleAvatar(
+                          radius: 30,
                           backgroundColor: const Color(0xFFDCEBEC),
-                          child: Text(
-                              name.isEmpty ? '?' : name.characters.first,
-                              style: const TextStyle(fontSize: 22,
-                                  color: Color(0xFF2E4E50)))),
+                          backgroundImage: _avatarUrl.isEmpty
+                              ? null : NetworkImage(_avatarUrl),
+                          child: _avatarUrl.isEmpty
+                              ? Text(
+                                  name.isEmpty ? '?' : name.characters.first,
+                                  style: const TextStyle(fontSize: 22,
+                                      color: Color(0xFF2E4E50)))
+                              : null),
                         Positioned(right: -2, bottom: -2,
                           child: Container(
                             width: 20, height: 20,
@@ -210,6 +219,29 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                     )),
                   ]),
                 ),
+              ),
+              const SizedBox(height: 14),
+              GlassCard(
+                padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+                child: Row(children: [
+                  const Icon(Icons.format_quote, size: 18,
+                      color: Color(0x882E4E50)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _bio.isEmpty
+                        ? Text('写一句介绍自己的话…',
+                            style: TextStyle(fontSize: 12.5,
+                                color: Colors.black.withOpacity(.35)))
+                        : Text(_bio, style: TextStyle(fontSize: 13,
+                            height: 1.6,
+                            color: Colors.black.withOpacity(.62))),
+                  ),
+                  TextButton(
+                    onPressed: _editProfile,
+                    child: Text(_bio.isEmpty ? '填写' : '编辑',
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                ]),
               ),
               const SizedBox(height: 14),
               GlassCard(
