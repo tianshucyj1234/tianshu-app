@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
+import '../core/toast.dart';
 import '../widgets/badges.dart';
 import '../widgets/glass.dart';
 import '../widgets/post_card.dart';
@@ -148,27 +149,23 @@ class _UserPageState extends State<UserPage> {
         });
       }
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('操作失败：$e')));
+      if (mounted) showFail(context, '关注');
     }
   }
 
   Future<void> _addFriend() async {
     try {
-      await ApiClient.post('/api/friends/request', {'name': widget.name});
+      final me = SessionScope.of(context).name ?? '';
+      await ApiClient.post('/api/friends/request',
+          {'from_user': me, 'to_user': widget.name});
       if (!mounted) return;
       setState(() => _sent = true);
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('已向 ${widget.name} 发送申请')));
     } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('失败：${e.message}')));
+      if (mounted) showFail(context, '好友');
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('失败：$e')));
+      if (mounted) showFail(context, '好友');
     }
   }
 
