@@ -1,14 +1,12 @@
-/// 聊天（本地存储 + WebSocket）
+/// 聊天：本地存储 + 服务端中转（HTTP），轮询去重
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import '../core/api.dart';
 import '../core/local_db.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/glass.dart';
 
-/// 聊天：消息全部存本地 SQLite，服务器只做中转
 class ChatPage extends StatefulWidget {
   final String convId;
   final String title;
@@ -21,64 +19,33 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  List<Map<String, Object?>> _msgs = [];
-  WebSocketChannel? _ch;
-  Timer? _pollTimer;
-  StreamSubscription? _sub;
-  bool _connected = false;
+  List<Map<String, Object?>> _msgs = const [];
+  Timer? _poll;
   String _me = '';
+  bool _sending = false;
 
   @override
   void initState() {
     super.initState();
-    _boot();
-  }
-
-  /// WS 没连上时，用轮询兜底，保证「实时」
-  void _startPolling() {
-    _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (!mounted) return;
-      try {
-        final remote = await ApiClient.get(
-            '/api/chat/${Uri.encodeComponent(widget.convId)}');
-        if (remote is List && remote.length != _msgs.length) {
-          await _loadLocal();
-    // 打开会话即标记已读（服务端记时间戳）
-    ApiClient.post('/api/chat/read',
-        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
-        }
-      } catch (_) {}
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _me = SessionScope.of(context).name ?? '我';
+      await _loadLocal();
+      _startPolling();
+      _markRead();
     });
   }
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
-    _sub?.cancel();
-    _ch?.sink.close();
+    _poll?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _boot() async {
-    _me = ApiClient.token == null ? '我' : (await _whoAmI());
-    await _loadLocal();
-    // 打开会话即标记已读（服务端记时间戳）
-    ApiClient.post('/api/chat/read',
-        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
-    _connect();
-    // 无论 WS 是否成功，都开轮询兜底（WS 通时也不影响，只是多一次轻查询）
-    _startPolling();
-  }
-
-  Future<String> _whoAmI() async {
-    try {
-      final j = await ApiClient.get('/api/me');
-      if (j is Map && j['name'] != null) return '${j['name']}';
-    } catch (_) {}
-    return '我';
+  void _markRead() {
+    ApiClient.post('/api/chat/read', {'conv': widget.convId, 'user': _me})
+        .catchError((_) => {});
   }
 
   Future<void> _loadLocal() async {
@@ -88,142 +55,140 @@ class _ChatPageState extends State<ChatPage> {
     _toBottom();
   }
 
-  void _connect() {
-    final wsBase = ApiClient.base.replaceFirst('https://', 'wss://')
-        .replaceFirst('http://', 'ws://');
-    final uri = Uri.parse(
-        '$wsBase/ws/${Uri.encodeComponent(widget.convId)}?name=${Uri.encodeComponent(_me)}');
-    try {
-      final ch = WebSocketChannel.connect(uri);
-      _ch = ch;
-      _sub = ch.stream.listen((raw) {
-        try {
-          final j = jsonDecode(raw is String ? raw : utf8.decode(raw));
-          final sender = '${j['sender'] ?? ''}';
-          final body = '${j['body'] ?? ''}';
-          final ts = (j['ts'] is num) ? (j['ts'] as num).toInt()
-              : DateTime.now().millisecondsSinceEpoch;
-          if (body.isEmpty) return;
-          LocalDb.putMessage(conv: widget.convId, sender: sender, body: body, ts: ts);
-          _loadLocal();
-        } catch (_) {}
-      }, onDone: () {
-        if (mounted) setState(() => _connected = false);
-      }, onError: (_) {
-        if (mounted) setState(() => _connected = false);
-      });
-      setState(() => _connected = true);
-    } catch (_) {
-      setState(() => _connected = false);
-    }
+  void _toBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  /// 每 3 秒拉一次服务端消息，按 id 去重后并入本地
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (!mounted) return;
+      try {
+        final remote = await ApiClient.get(
+            '/api/chat/${Uri.encodeComponent(widget.convId)}');
+        if (remote is! List) return;
+        var changed = false;
+        for (final raw in remote) {
+          final m = raw as Map;
+          final id = '${m['id'] ?? ''}';
+          if (id.isEmpty) continue;
+          if (_msgs.any((x) => '${x['id']}' == id)) continue;
+          await LocalDb.putMessage(
+            id: id,
+            conv: widget.convId,
+            sender: '${m['sender'] ?? '?'}',
+            body: '${m['body'] ?? ''}',
+            ts: (m['ts'] is num) ? (m['ts'] as num).toInt() : null,
+            state: 0,
+          );
+          changed = true;
+        }
+        if (changed) await _loadLocal();
+        _markRead();
+      } catch (_) {}
+    });
   }
 
   Future<void> _send() async {
     final txt = _input.text.trim();
-    if (txt.isEmpty) return;
+    if (txt.isEmpty || _sending) return;
+    setState(() => _sending = true);
     _input.clear();
-    // 先入队（state=1 表示待发），再尝试发送
+
     await LocalDb.putMessage(
         conv: widget.convId, sender: _me, body: txt, state: 1);
     await _loadLocal();
-    // 打开会话即标记已读（服务端记时间戳）
-    ApiClient.post('/api/chat/read',
-        {'conv': widget.convId, 'user': _me}).catchError((_) => {});
-    try {
-      _ch?.sink.add(jsonEncode({'body': txt}));
-      await LocalDb.markSent(
-          '${widget.convId}_${_me}_${_msgs.isEmpty ? DateTime.now().millisecondsSinceEpoch : _msgs.last['ts']}');
-    } catch (_) {
-      // 没连上，留在队列里，等网络恢复由 flushOutbox 补发
-    }
-  }
 
-  void _toBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut);
+    try {
+      await ApiClient.post('/api/chat', {
+        'conv': widget.convId,
+        'user': _me,
+        'body': txt,
+      });
+      if (_msgs.isNotEmpty) {
+        await LocalDb.markSent('${_msgs.last['id']}');
       }
-    });
+    } catch (_) {
+      // 留在本地队列，网络恢复后补发
+    }
+    if (mounted) setState(() => _sending = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Center(child: Container(
-              width: 8, height: 8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _connected ? const Color(0xFF2E7D4F) : Colors.grey,
-              ),
-            )),
-          ),
-        ],
-      ),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [
         Expanded(
           child: _msgs.isEmpty
-              ? Center(child: Text('还没有消息',
-                  style: TextStyle(fontSize: 13,
-                      color: Colors.black.withOpacity(0.35))))
+              ? const Center(
+                  child: Text('还没有消息，打个招呼吧',
+                      style: TextStyle(fontSize: 13, color: Color(0x66000000))))
               : ListView.builder(
                   controller: _scroll,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
                   itemCount: _msgs.length,
                   itemBuilder: (c, i) {
                     final m = _msgs[i];
                     final mine = '${m['sender']}' == _me;
+                    final pending = (m['state'] as int? ?? 0) == 1;
                     return Align(
-                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                      alignment:
+                          mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.74),
-                        child: GlassBubble(text: '${m['body']}', mine: mine),
+                            maxWidth:
+                                MediaQuery.of(context).size.width * 0.74),
+                        child: GlassBubble(
+                          text: '${m['body'] ?? ''}'
+                              '${pending ? '  ·  待发送' : ''}',
+                          mine: mine,
+                        ),
                       ),
                     );
                   },
                 ),
         ),
-        SafeArea(
-          top: false,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.55),
-              border: Border(
-                  top: BorderSide(color: Colors.white.withOpacity(.7))),
-            ),
-            child: Row(children: [
-              Expanded(child: TextField(
+        Container(
+          padding: EdgeInsets.fromLTRB(12, 8, 12,
+              8 + MediaQuery.of(context).padding.bottom),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.72),
+            border: Border(
+                top: BorderSide(color: Colors.white.withOpacity(.9))),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
                 controller: _input,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
-                decoration: InputDecoration(
+                style: const TextStyle(fontSize: 14),
+                decoration: const InputDecoration(
                   hintText: '说点什么…',
                   isDense: true,
-                  fillColor: AppColor.paper,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none),
                 ),
-              )),
-              const SizedBox(width: 8),
-              IconButton.filled(onPressed: _send,
-                  icon: const Icon(Icons.send_rounded, size: 18)),
-            ]),
-          ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 42,
+              child: FilledButton(
+                onPressed: _sending ? null : _send,
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 18)),
+                child: const Text('发送', style: TextStyle(fontSize: 13)),
+              ),
+            ),
+          ]),
         ),
       ]),
     );
