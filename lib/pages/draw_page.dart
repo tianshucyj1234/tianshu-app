@@ -17,8 +17,9 @@ class Stroke {
   final bool eraser;
   final double opacity;
   final double grain;
+  final int layer;
   Stroke(this.pts, this.color, this.width, this.kind, this.eraser,
-      {this.opacity = 1.0, this.grain = 0.0});
+      {this.opacity = 1.0, this.grain = 0.0, this.layer = 0});
 }
 
 class ColorFamily {
@@ -102,6 +103,8 @@ class _DrawPageState extends State<DrawPage> {
   double _hue = 260;     // 0~360
   double _sat = 0.15;    // 0~1
   double _val = 0.15;    // 0~1
+  int _layer = 0;        // 当前图层
+  final List<bool> _layerOn = [true, true, true];
   BrushKind _kind = BrushKind.pen;
   bool _eraser = false;
   int _paper = 0;
@@ -113,7 +116,7 @@ class _DrawPageState extends State<DrawPage> {
     _filtered = p;
     setState(() {
       _current = Stroke([p], _color, _width, _kind, _eraser,
-          opacity: _opacity, grain: _grain);
+          opacity: _opacity, grain: _grain, layer: _layer);
       _strokes.add(_current!);
       _last = p;
     });
@@ -291,7 +294,7 @@ class _DrawPageState extends State<DrawPage> {
                         onPointerCancel: (_) => _end(),
                         child: CustomPaint(
                           painter: _StrokePainter(
-                              _strokes, _paperColor(_paper)),
+                              _strokes, _paperColor(_paper), _layerOn),
                         ),
                       ),
                     ),
@@ -529,6 +532,52 @@ class _DrawPageState extends State<DrawPage> {
                   Text('拖动能取任意颜色', style: AppText.meta),
                 ]),
                 const SizedBox(height: 16),
+                _label('图层（上层盖下层）'),
+                Row(children: List.generate(3, (i) {
+                  final on = _layerOn[i];
+                  final active = _layer == i;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() => _layer = i);
+                        setSheet(() {});
+                      },
+                      onLongPress: () {
+                        setState(() => _layerOn[i] = !_layerOn[i]);
+                        setSheet(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? const Color(0xFF3E6669)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: active
+                              ? const Color(0xFF3E6669)
+                              : Colors.black.withOpacity(.07)),
+                        ),
+                        child: Row(children: [
+                          Icon(on ? Icons.layers : Icons.layers_clear,
+                              size: 14,
+                              color: active ? Colors.white
+                                  : Colors.black.withOpacity(.45)),
+                          const SizedBox(width: 5),
+                          Text('${i + 1}层',
+                              style: TextStyle(fontSize: 12,
+                                  color: active ? Colors.white
+                                      : AppColor.inkSoft)),
+                        ]),
+                      ),
+                    ),
+                  );
+                })),
+                Text('点选切换层，长按隐藏',
+                    style: TextStyle(fontSize: 10.5,
+                        color: Colors.black.withOpacity(.35))),
+                const SizedBox(height: 14),
                 _label('纸纹'),
                 Wrap(spacing: 8, runSpacing: 8, children:
                   List.generate(paperNames.length, (i) =>
@@ -630,11 +679,16 @@ class _PaperPainter extends CustomPainter {
 class _StrokePainter extends CustomPainter {
   final List<Stroke> strokes;
   final Color paper;
-  _StrokePainter(this.strokes, this.paper);
+  final List<bool> layerOn;
+  _StrokePainter(this.strokes, this.paper, this.layerOn);
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final s in strokes) {
+    // 按图层从下到上绘制
+    final ordered = List<Stroke>.from(strokes)
+      ..sort((a, b) => a.layer.compareTo(b.layer));
+    for (final s in ordered) {
+      if (s.layer < layerOn.length && !layerOn[s.layer]) continue;
       if (s.pts.isEmpty) continue;
       final paint = Paint()
         ..style = PaintingStyle.stroke
