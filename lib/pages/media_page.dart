@@ -106,12 +106,20 @@ class _MediaPageState extends State<MediaPage> {
                                   child: Container(
                                     color: const Color(0xFFDCE7E7),
                                     alignment: Alignment.center,
-                                    child: Icon(
-                                        isVideo
-                                            ? Icons.play_circle_outline
-                                            : Icons.image_outlined,
-                                        size: 28,
-                                        color: const Color(0x44000000)),
+                                    child: isVideo
+                                        ? const Icon(
+                                            Icons.play_circle_outline,
+                                            size: 28,
+                                            color: Color(0x44000000))
+                                        : Image.network(
+                                            ApiClient.mediaUrl(
+                                                '${m['url'] ?? m['path'] ?? ''}'),
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (c, e, st) =>
+                                                const Icon(Icons.image_outlined,
+                                                    size: 28,
+                                                    color: Color(0x44000000)),
+                                          ),
                                   ),
                                 ),
                                 Padding(
