@@ -179,6 +179,7 @@ class _AdminPageState extends State<AdminPage>
             }),
             _quick('发起活动', Icons.event_available_outlined, _addEvent),
             _quick('邀请码', Icons.vpn_key_outlined, _invitePanel),
+            _quick('活动评奖', Icons.emoji_events_outlined, _awardPanel),
             _quick('刷新全部', Icons.refresh, _load),
           ]),
         ]),
@@ -210,6 +211,57 @@ class _AdminPageState extends State<AdminPage>
         ]),
       ),
     ]);
+  }
+
+  Future<void> _awardPanel() async {
+    List events = const [];
+    try {
+      final j = await ApiClient.get('/api/events');
+      if (j is List) events = j;
+    } catch (_) {}
+    if (!mounted) return;
+    if (events.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('还没有活动，先去发起一个')));
+      return;
+    }
+    final pick = await showDialog<Map>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('选择要评奖的活动'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: events.map((e) {
+              final m = e as Map;
+              final closed = '${m['status']}' != 'open';
+              return ListTile(
+                title: Text('${m['title']}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                    '奖励 ${m['reward'] ?? 0} 积分 · '
+                    '${closed ? '已结束' : '进行中'}',
+                    style: const TextStyle(fontSize: 11)),
+                onTap: closed ? null : () => Navigator.pop(ctx, m),
+              );
+            }).toList(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消')),
+        ],
+      ),
+    );
+    if (pick == null) return;
+    final ok = await _confirm(
+        '结束「${pick['title']}」并按评分发奖？\n第1名 3 倍、第2名 2 倍、其余 1 倍，不可撤销。');
+    if (!ok) return;
+    await _run(
+        () => ApiClient.post('/api/events/${pick['id']}/award', {},
+            headers: _h),
+        '已评奖并发放积分');
   }
 
   Future<void> _invitePanel() async {
