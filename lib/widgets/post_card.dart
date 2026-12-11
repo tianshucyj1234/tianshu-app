@@ -205,25 +205,62 @@ class _PostCardState extends State<PostCard> {
 }
 
 /// 骨架屏：加载时占位，避免白屏跳动
-class SkeletonList extends StatelessWidget {
+class SkeletonList extends StatefulWidget {
   final int count;
   const SkeletonList({super.key, this.count = 3});
+  @override
+  State<SkeletonList> createState() => _SkeletonListState();
+}
+
+class _SkeletonListState extends State<SkeletonList>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1400))
+    ..repeat();
+
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
-    // 极轻的占位：只画一条呼吸的细线，避免出现"陌生界面"
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 26, 24, 26),
-      child: Column(children: List.generate(count, (i) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Container(
-          height: 1.2,
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(.05),
-            borderRadius: BorderRadius.circular(1),
-          ),
+      padding: const EdgeInsets.symmetric(vertical: 56),
+      child: Center(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (c, _) {
+            final t = _c.value;
+            return SizedBox(
+              width: 54, height: 54,
+              child: Stack(alignment: Alignment.center, children: [
+                for (var i = 0; i < 2; i++)
+                  Builder(builder: (_) {
+                    final p = (t + i * .5) % 1.0;
+                    final r = 6 + 20 * Curves.easeOutCubic.transform(p);
+                    return Container(
+                      width: r * 2, height: r * 2,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF5E8A8D)
+                              .withOpacity(.22 * (1 - p)),
+                          width: 1,
+                        ),
+                      ),
+                    );
+                  }),
+                Container(
+                  width: 5, height: 5,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFF5E8A8D),
+                  ),
+                ),
+              ]),
+            );
+          },
         ),
-      ))),
+      ),
     );
   }
 }
