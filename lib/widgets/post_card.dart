@@ -227,3 +227,68 @@ class SkeletonList extends StatelessWidget {
     );
   }
 }
+
+/// 空态：统一的"这里还没有东西"
+class EmptyState extends StatelessWidget {
+  final String title;
+  final String? hint;
+  final IconData icon;
+  const EmptyState({super.key, required this.title, this.hint,
+      this.icon = Icons.inbox_outlined});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 34,
+              color: Colors.black.withOpacity(.14)),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5,
+                  color: Colors.black.withOpacity(.45))),
+          if (hint != null) ...[
+            const SizedBox(height: 6),
+            Text(hint!, textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5,
+                    color: Colors.black.withOpacity(.32))),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 错误态：加载失败 + 重试
+class ErrorState extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+  const ErrorState({super.key, required this.message, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.cloud_off_outlined, size: 32,
+              color: Colors.black.withOpacity(.14)),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center,
+              maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5,
+                  color: Colors.black.withOpacity(.45))),
+          if (onRetry != null) ...[
+            const SizedBox(height: 14),
+            OutlinedButton(onPressed: onRetry,
+                child: const Text('重试',
+                    style: TextStyle(fontSize: 12.5))),
+          ],
+        ],
+      ),
+    );
+  }
+}
