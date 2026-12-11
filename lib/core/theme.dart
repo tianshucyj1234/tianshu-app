@@ -105,11 +105,11 @@ const accentColors = <String, Color>{
 };
 
 const _fadeTransitions = PageTransitionsTheme(builders: {
-  TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-  TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
-  TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
-  TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
-  TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+  TargetPlatform.android: ZoomPageTransitionsBuilder(),
+  TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+  TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+  TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+  TargetPlatform.linux: ZoomPageTransitionsBuilder(),
 });
 
 ThemeData buildTheme([String accent = 'cyan']) {
