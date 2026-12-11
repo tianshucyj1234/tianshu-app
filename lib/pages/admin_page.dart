@@ -115,6 +115,36 @@ class _AdminPageState extends State<AdminPage>
       appBar: AppBar(
         title: const Text('管理端'),
         actions: [
+          TextButton(
+            onPressed: () async {
+              final c = TextEditingController();
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (d) => AlertDialog(
+                  title: const Text('更换管理密钥'),
+                  content: TextField(controller: c,
+                      decoration: const InputDecoration(
+                          hintText: '输入新的管理密钥')),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(d, false),
+                        child: const Text('取消')),
+                    FilledButton(onPressed: () => Navigator.pop(d, true),
+                        child: const Text('确定')),
+                  ],
+                ),
+              );
+              if (ok == true && c.text.trim().isNotEmpty) {
+                await SessionScope.of(context).setAdminKey(c.text.trim());
+                if (!context.mounted) return;
+                Navigator.of(context).pushReplacement(MaterialPageRoute(
+                    builder: (_) => AdminPage(adminKey: c.text.trim())));
+              }
+            },
+            child: const Text('更换密钥',
+                style: TextStyle(fontSize: 12.5)),
+          ),
+        ],
+        actions: [
           IconButton(onPressed: _load,
               icon: const Icon(Icons.refresh, size: 20)),
         ],
