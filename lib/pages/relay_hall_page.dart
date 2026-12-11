@@ -52,8 +52,12 @@ class _RelayHallPageState extends State<RelayHallPage> {
           SnackBar(content: Text('现在轮到 $who，还不到你')));
       return;
     }
+    final base = (m['layers'] is List)
+        ? (m['layers'] as List).map((e) => '$e').toList()
+        : <String>[];
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => DrawPage(relayId: '${m['id']}')));
+        builder: (_) => DrawPage(
+            relayId: '${m['id']}', baseLayers: base)));
     if (ok == true) _load();
   }
 
@@ -118,6 +122,12 @@ class _RelayHallPageState extends State<RelayHallPage> {
             ),
           ]),
           const SizedBox(height: 8),
+          if (done && '${m['signatures'] ?? ''}'.isNotEmpty) ...[
+            Text('署名：${(('${m['signatures']}').split(',')).join(' · ')}',
+                style: const TextStyle(fontSize: 11.5,
+                    color: Color(0x99000000))),
+            const SizedBox(height: 4),
+          ],
           Text(done ? '已完成' : '轮到：$who',
               style: TextStyle(fontSize: 12,
                   color: done ? const Color(0xFF2E7D4F)
