@@ -9,6 +9,7 @@ import '../pages/ai_memory_page.dart';
 import '../pages/ai_settings_page.dart';
 import '../pages/bounties_page.dart';
 import '../pages/creator_page.dart';
+import '../pages/draw_page.dart';
 import '../pages/drafts_page.dart';
 import '../pages/tasks_page.dart';
 import '../pages/friends_page.dart';
@@ -66,6 +67,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.menu_book_outlined, '藏书阁', const LibraryPage()),
                   _item(context, Icons.event_available_outlined, '活动厅', const EventsPage()),
                   _item(context, Icons.savings_outlined, '市场', const PointsMarketPage()),
+                  _item(context, Icons.brush, '画板', const DrawPage()),
                   _item(context, Icons.campaign_outlined, '悬赏', const BountiesPage()),
                   _item(context, Icons.handyman_outlined, '创意工坊', const WorkshopPage()),
                   _item(context, Icons.brush_outlined, '创作者中心', const CreatorPage()),
