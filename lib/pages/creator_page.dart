@@ -80,6 +80,7 @@ class _CreatorPageState extends State<CreatorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('创作者中心'), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
