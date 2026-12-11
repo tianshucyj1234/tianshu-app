@@ -39,7 +39,7 @@ class SideDrawer extends StatelessWidget {
     final nav = Navigator.of(context);
     nav.pop();                            // 先关抽屉
     // 等抽屉收回动画走完再推页面，避免两层重叠/穿模
-    Future.delayed(const Duration(milliseconds: 260), () {
+    Future.delayed(const Duration(milliseconds: 320), () {
       nav.push(MaterialPageRoute(builder: (_) => page));
     });
   }
