@@ -5,6 +5,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/post_card.dart';
+import 'event_works_page.dart';
 
 class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
@@ -89,6 +90,9 @@ class _EventsPageState extends State<EventsPage> {
     final n = (e['signups'] is num) ? (e['signups'] as num).toInt() : 0;
     final full = cap > 0 && n >= cap;
     return GlassCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => EventWorksPage(
+              eventId: '${e['id']}', title: '${e['title']}'))),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
