@@ -7,7 +7,7 @@ import '../core/api.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 
-enum BrushKind { pen, pencil, marker, ink }
+enum BrushKind { pen, pencil, marker, ink, crayon, water, spray, neon }
 
 class Stroke {
   final List<Offset> pts;
@@ -26,6 +26,21 @@ const paletteColors = <Color>[
   Color(0xFF2980B9), Color(0xFF4A6FA5), Color(0xFF5B6ABF), Color(0xFF8E44AD),
   Color(0xFFB05B8A), Color(0xFFC0455E), Color(0xFF8A6A55), Color(0xFF5E8A8D),
   Color(0xFF2C3E50), Color(0xFF7F6A4A), Color(0xFFD9C9A8), Color(0xFFFFFFFF),
+  // 灰阶补充
+  Color(0xFF000000), Color(0xFF2B2B2B), Color(0xFF5C5C5C), Color(0xFFB0B0B0),
+  Color(0xFFF2F2F2),
+  // 红橙系
+  Color(0xFF7B241C), Color(0xFFB03A2E), Color(0xFFE57373), Color(0xFFFFB3A0),
+  // 黄棕系
+  Color(0xFF9A7B4F), Color(0xFFD4A373), Color(0xFFFFE0A3), Color(0xFFB8860B),
+  // 绿系
+  Color(0xFF1E5631), Color(0xFF4C9A2A), Color(0xFF8FD14F), Color(0xFFC7E9B4),
+  // 青系
+  Color(0xFF0E5C63), Color(0xFF2E8B8B), Color(0xFF7FD1D1), Color(0xFFBDE8E8),
+  // 蓝系
+  Color(0xFF1B3A6B), Color(0xFF3A6EA5), Color(0xFF7EA8D9), Color(0xFFC5DBF0),
+  // 紫粉系
+  Color(0xFF4B2E83), Color(0xFF8E5BA6), Color(0xFFC9A0DC), Color(0xFFF3D1E6),
 ];
 
 class DrawPage extends StatefulWidget {
@@ -230,6 +245,21 @@ class _DrawPageState extends State<DrawPage> {
     );
   }
 
+  /// 从取色板坐标算出颜色（横向色相，纵向明度）
+  Color _colorAt(Offset p, Size size) {
+    final h = (p.dx / size.width).clamp(0.0, 0.999) * 360.0;
+    final t = (p.dy / size.height).clamp(0.0, 1.0);
+    // 上半：饱和度 1 → 0.35；明度 0.98 → 0.55
+    final sat = 1.0 - t * 0.65;
+    final val = 0.98 - t * 0.42;
+    return HSVColor.fromAHSV(1, h, sat, val).toColor();
+  }
+
+  String _hex(Color c) {
+    final v = c.value.toRadixString(16).padLeft(8, '0');
+    return v.substring(2).toUpperCase();
+  }
+
   Color _paperColor(int i) {
     switch (i) {
       case 3: return const Color(0xFFE8DCC8);
@@ -278,6 +308,22 @@ class _DrawPageState extends State<DrawPage> {
                     setState(() { _kind = BrushKind.ink; _eraser = false; });
                     setSheet(() {});
                   }),
+                  _chip('蜡笔', _kind == BrushKind.crayon && !_eraser, () {
+                    setState(() { _kind = BrushKind.crayon; _eraser = false; });
+                    setSheet(() {});
+                  }),
+                  _chip('水彩', _kind == BrushKind.water && !_eraser, () {
+                    setState(() { _kind = BrushKind.water; _eraser = false; });
+                    setSheet(() {});
+                  }),
+                  _chip('喷枪', _kind == BrushKind.spray && !_eraser, () {
+                    setState(() { _kind = BrushKind.spray; _eraser = false; });
+                    setSheet(() {});
+                  }),
+                  _chip('荧光', _kind == BrushKind.neon && !_eraser, () {
+                    setState(() { _kind = BrushKind.neon; _eraser = false; });
+                    setSheet(() {});
+                  }),
                   _chip('橡皮', _eraser, () {
                     setState(() => _eraser = true);
                     setSheet(() {});
@@ -313,28 +359,71 @@ class _DrawPageState extends State<DrawPage> {
                   );
                 }).toList()),
                 const SizedBox(height: 16),
-                _label('颜色'),
-                Wrap(spacing: 10, runSpacing: 10, children:
-                  paletteColors.map((col) {
-                    final on = _color == col && !_eraser;
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() { _color = col; _eraser = false; });
-                        setSheet(() {});
-                      },
-                      child: Container(
-                        width: 30, height: 30,
-                        decoration: BoxDecoration(
-                          color: col,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: on ? const Color(0xFF3E6669)
-                                        : Colors.black.withOpacity(.12),
-                              width: on ? 2.5 : 1),
+                _label('颜色（点哪里取哪里）'),
+                StatefulBuilder(builder: (c2, setPick) {
+                  return Column(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        height: 132,
+                        width: double.infinity,
+                        child: GestureDetector(
+                          onPanDown: (d) {
+                            final box = c2.findRenderObject() as RenderBox?;
+                            if (box == null) return;
+                            final size = box.size;
+                            final col = _colorAt(d.localPosition, size);
+                            setState(() { _color = col; _eraser = false; });
+                            setPick(() {});
+                          },
+                          onPanUpdate: (d) {
+                            final box = c2.findRenderObject() as RenderBox?;
+                            if (box == null) return;
+                            final size = box.size;
+                            final col = _colorAt(d.localPosition, size);
+                            setState(() { _color = col; _eraser = false; });
+                            setPick(() {});
+                          },
+                          child: CustomPaint(painter: _HueFieldPainter()),
                         ),
                       ),
-                    );
-                  }).toList()),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Container(
+                        width: 34, height: 34,
+                        decoration: BoxDecoration(
+                          color: _color,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.black87, width: 2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('#${_hex(_color)}',
+                          style: const TextStyle(fontSize: 12,
+                              fontFamily: 'monospace')),
+                      const Spacer(),
+                      Text('常用', style: AppText.meta),
+                      const SizedBox(width: 8),
+                      ...paletteColors.take(8).map((col) =>
+                        GestureDetector(
+                          onTap: () {
+                            setState(() { _color = col; _eraser = false; });
+                            setPick(() {});
+                          },
+                          child: Container(
+                            width: 20, height: 20,
+                            margin: const EdgeInsets.only(left: 4),
+                            decoration: BoxDecoration(
+                              color: col, shape: BoxShape.circle,
+                              border: Border.all(color:
+                                  Colors.black.withOpacity(.12)),
+                            ),
+                          ),
+                        )),
+                    ]),
+                  ]);
+                }),
                 const SizedBox(height: 16),
                 _label('纸纹'),
                 Wrap(spacing: 8, runSpacing: 8, children:
@@ -471,6 +560,26 @@ class _StrokePainter extends CustomPainter {
             paint.color = s.color;
             paint.strokeWidth = s.width * 1.5;
             break;
+          case BrushKind.crayon:
+            paint.color = s.color.withOpacity(.78);
+            paint.strokeWidth = s.width * 1.15;
+            paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.6);
+            break;
+          case BrushKind.water:
+            paint.color = s.color.withOpacity(.22);
+            paint.strokeWidth = s.width * 2.6;
+            paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2);
+            break;
+          case BrushKind.spray:
+            // 喷枪：沿线撒点
+            paint.color = s.color.withOpacity(.5);
+            paint.strokeWidth = s.width;
+            break;
+          case BrushKind.neon:
+            paint.color = s.color.withOpacity(.85);
+            paint.strokeWidth = s.width * 1.3;
+            paint.maskFilter = const MaskFilter.blur(BlurStyle.solid, 2.0);
+            break;
         }
       }
 
@@ -496,4 +605,40 @@ class _StrokePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StrokePainter old) => true;
+}
+
+
+/// 全域取色板：横向 360 色相，纵向明度/饱和度渐变（相当于 108+ 色）
+class _HueFieldPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const steps = 108;
+    final w = size.width / steps;
+    for (var i = 0; i < steps; i++) {
+      final h = i / steps * 360.0;
+      final top = HSVColor.fromAHSV(1, h, 1.0, 0.98).toColor();
+      final bottom = HSVColor.fromAHSV(1, h, 0.35, 0.56).toColor();
+      final rect = Rect.fromLTWH(i * w, 0, w + 0.6, size.height);
+      canvas.drawRect(rect, Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom],
+        ).createShader(rect));
+    }
+    // 顶部白色渐变，做出高光层
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height * 0.35),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withOpacity(.55), Colors.white.withOpacity(0)],
+        ).createShader(
+            Rect.fromLTWH(0, 0, size.width, size.height * 0.35)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HueFieldPainter old) => false;
 }
