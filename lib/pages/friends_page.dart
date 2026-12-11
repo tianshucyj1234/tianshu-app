@@ -92,6 +92,7 @@ class _FriendsPageState extends State<FriendsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('好友'), actions: [
         IconButton(
           tooltip: '添加好友',
