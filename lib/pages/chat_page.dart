@@ -113,6 +113,7 @@ class _ChatPageState extends State<ChatPage> {
       if (_msgs.isNotEmpty) {
         await LocalDb.markSent('${_msgs.last['id']}');
       }
+      _markRead();   // 自己发完也算已读，避免自己消息计未读
     } catch (_) {
       // 留在本地队列，网络恢复后补发
     }
