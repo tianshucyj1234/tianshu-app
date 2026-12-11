@@ -231,28 +231,9 @@ class _DrawPageState extends State<DrawPage> {
             onPressed: _undo,
           ),
           IconButton(
-            tooltip: '清空',
-            icon: const Icon(Icons.delete_outline, size: 20),
-            onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (d) => AlertDialog(
-                  content: const Text('清空整张画？'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(d, false),
-                        child: const Text('取消')),
-                    FilledButton(onPressed: () => Navigator.pop(d, true),
-                        child: const Text('清空')),
-                  ],
-                ),
-              );
-              if (ok == true) setState(() => _strokes.clear());
-            },
-          ),
-          IconButton(
             tooltip: _zoomMode ? '退出缩放' : '缩放画布',
-            icon: Icon(_zoomMode ? Icons.zoom_out_map
-                                 : Icons.zoom_in, size: 20),
+            icon: Icon(_zoomMode ? Icons.zoom_out_map : Icons.zoom_in,
+                size: 20),
             onPressed: () => setState(() => _zoomMode = !_zoomMode),
           ),
           IconButton(
@@ -263,7 +244,6 @@ class _DrawPageState extends State<DrawPage> {
         ],
       ),
       body: Column(children: [
-        // 顶部状态
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(children: [
@@ -276,9 +256,12 @@ class _DrawPageState extends State<DrawPage> {
               ),
             ),
             const SizedBox(width: 10),
-            Text('${_kind.name} · ${_width.toInt()}px · ${paperNames[_paper]}',
-                style: AppText.meta),
-            const Spacer(),
+            Expanded(
+              child: Text(
+                  '第${_layer + 1}层 · ${_kind.name} · '
+                  '${_width.toInt()}px · ${paperNames[_paper]}',
+                  style: AppText.meta),
+            ),
             Text('${_strokes.length} 笔', style: AppText.meta),
           ]),
         ),
@@ -287,53 +270,53 @@ class _DrawPageState extends State<DrawPage> {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: RepaintBoundary(
-                key: _key,
-                child: Container(
-                  color: _paperColor(_paper),
-                  child: Stack(children: [
-                    Positioned.fill(
-                      child: CustomPaint(painter: _PaperPainter(_paper)),
-                    ),
-                    // 接力：把已有的层垫在底下
-                    ...widget.baseLayers.map((u) => Positioned.fill(
-                          child: IgnorePointer(
-                            child: Image.network(
-                              ApiClient.mediaUrl(u),
-                              fit: BoxFit.contain,
-                              errorBuilder: (c, e, st) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ),
-                        )),
-                    Positioned.fill(
-                      child: InteractiveViewer(
-                        scaleEnabled: _zoomMode,
-                        minScale: 1.0,
-                        maxScale: 6.0,
-                        child: Listener(
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (e) => _start(e.localPosition),
-                        onPointerMove: (e) => _move(e.localPosition),
-                        onPointerUp: (_) => _end(),
-                        onPointerCancel: (_) => _end(),
-                        child: CustomPaint(
-                          painter: _StrokePainter(
-                              _strokes, _paperColor(_paper), _layerOn),
+              child: Stack(children: [
+                // 接力：别人画的层，只显示、不可编辑、不参与导出
+                ...widget.baseLayers.map((u) => Positioned.fill(
+                      child: IgnorePointer(
+                        child: Image.network(
+                          ApiClient.mediaUrl(u),
+                          fit: BoxFit.contain,
+                          errorBuilder: (c, e, st) => const SizedBox.shrink(),
                         ),
                       ),
+                    )),
+                RepaintBoundary(
+                  key: _key,
+                  child: Container(
+                    color: _paperColor(_paper),
+                    child: Stack(children: [
+                      Positioned.fill(
+                        child: CustomPaint(painter: _PaperPainter(_paper)),
                       ),
-                    ),
-                  ]),
+                      Positioned.fill(
+                        child: InteractiveViewer(
+                          scaleEnabled: _zoomMode,
+                          minScale: 1.0,
+                          maxScale: 6.0,
+                          child: Listener(
+                            behavior: HitTestBehavior.opaque,
+                            onPointerDown: (e) => _start(e.localPosition),
+                            onPointerMove: (e) => _move(e.localPosition),
+                            onPointerUp: (_) => _end(),
+                            onPointerCancel: (_) => _end(),
+                            child: CustomPaint(
+                              painter: _StrokePainter(_strokes,
+                                  _paperColor(_paper), _layerOn),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
                 ),
-              ),
+              ]),
             ),
           ),
         ),
-        // 底部：保存
         Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16,
-              12 + MediaQuery.of(context).padding.bottom),
+          padding: EdgeInsets.fromLTRB(
+              16, 0, 16, 12 + MediaQuery.of(context).padding.bottom),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
@@ -348,8 +331,8 @@ class _DrawPageState extends State<DrawPage> {
                 onPressed: _saving ? null : _save,
                 icon: _saving
                     ? const SizedBox(width: 15, height: 15,
-                        child: CircularProgressIndicator(strokeWidth: 2,
-                            color: Colors.white))
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.save_alt, size: 17),
                 label: Text(_saving ? '导出中…' : '导出到媒体'),
               ),
@@ -358,45 +341,6 @@ class _DrawPageState extends State<DrawPage> {
         ),
       ]),
     );
-  }
-
-  /// 从取色板坐标算出颜色（横向色相，纵向明度）
-  Color _colorAt(Offset p, Size size) {
-    final h = (p.dx / size.width).clamp(0.0, 1.0) * 360.0;
-    final t = (p.dy / size.height).clamp(0.0, 1.0);
-    // 与视觉一致：上端 高明度低饱和 → 下端 低明度
-    final val = 1.0 - t * 0.92;              // 1.00 → 0.08
-    final sat = (t < 0.18)
-        ? t / 0.18                       // 顶部白 → 纯色
-        : 1.0;                           // 其余保持高饱和
-    return HSVColor.fromAHSV(1, h, sat.clamp(0.0, 1.0),
-        val.clamp(0.06, 1.0)).toColor();
-  }
-
-  Size _svSize = const Size(200, 128);
-
-  void _pickSV(Offset p, Size size) {
-    final sat = (p.dx / size.width).clamp(0.0, 1.0);
-    final val = 1.0 - (p.dy / size.height).clamp(0.0, 1.0);
-    setState(() {
-      _sat = sat;
-      _val = val.clamp(0.02, 1.0);
-      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
-      _eraser = false;
-    });
-  }
-
-  void _pickHue(double dy, double h) {
-    setState(() {
-      _hue = (dy / h).clamp(0.0, 0.999) * 360.0;
-      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
-      _eraser = false;
-    });
-  }
-
-  String _hex(Color c) {
-    final v = c.value.toRadixString(16).padLeft(8, '0');
-    return v.substring(2).toUpperCase();
   }
 
   Color _paperColor(int i) {
