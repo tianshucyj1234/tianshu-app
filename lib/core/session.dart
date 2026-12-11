@@ -48,7 +48,7 @@ class Session extends ChangeNotifier {
     _dark = (p['dark'] == '1');
     _accent = p['accent'] ?? 'cyan';
     _saveData = (p['saveData'] ?? '1') == '1';
-    _adminKey = p['adminKey'] ?? '';
+    _adminKey = (p['adminKey'] ?? '').trim();
     _ready = true;
     notifyListeners();
   }
@@ -82,7 +82,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> setAdminKey(String v) async {
-    _adminKey = v;
+    _adminKey = v.trim();
     await Prefs.setAdminKey(v);
     notifyListeners();
   }
