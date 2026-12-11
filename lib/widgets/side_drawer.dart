@@ -18,6 +18,7 @@ import '../pages/events_page.dart';
 import '../pages/follow_page.dart';
 import '../pages/library_page.dart';
 import '../pages/points_market_page.dart';
+import '../pages/ranking_page.dart';
 import '../pages/market_page.dart';
 import '../pages/media_page.dart';
 import '../pages/my_posts_page.dart';
@@ -58,7 +59,8 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.search, '搜索', const SearchPage()),
                   _item(context, Icons.campaign_outlined, '公告', const NoticesPage()),
                   _item(context, Icons.perm_media_outlined, '媒体', const MediaPage()),
-                  _item(context, Icons.leaderboard_outlined, '排行榜', const LevelPage()),
+                  _item(context, Icons.leaderboard_outlined, '排行榜', const RankingPage()),
+                  _item(context, Icons.military_tech_outlined, '等级与特权', const LevelPage()),
                   _group('内容'),
                   _item(context, Icons.menu_book_outlined, '藏书阁', const LibraryPage()),
                   _item(context, Icons.event_available_outlined, '活动厅', const EventsPage()),
