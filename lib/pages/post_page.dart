@@ -17,15 +17,69 @@ class PostPage extends StatefulWidget {
 class _PostPageState extends State<PostPage> {
   List<Reply> _replies = const [];
   int _views = 0;
+  int _likes = 0;
+  bool _liked = false;
+  bool _fav = false;
   bool _loading = true;
   bool _sending = false;
   final _input = TextEditingController();
 
   @override
-  void initState() { super.initState(); _load(); _loadViews(); }
+  void initState() { super.initState(); _load(); _loadViews(); _loadMeta(); }
 
   @override
   void dispose() { _input.dispose(); super.dispose(); }
+
+  Future<void> _loadMeta() async {
+    try {
+      final j = await ApiClient.get('/api/posts/${widget.post.id}');
+      if (j is Map && j['likes'] is num) {
+        setState(() => _likes = (j['likes'] as num).toInt());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleLike() async {
+    try {
+      final r = await ApiClient.post(
+          '/api/posts/${widget.post.id}/like', {});
+      if (!mounted) return;
+      setState(() {
+        _liked = !_liked;
+        _likes += _liked ? 1 : -1;
+        if (_likes < 0) _likes = 0;
+      });
+      if (r is Map && r['likes'] is num) {
+        setState(() => _likes = (r['likes'] as num).toInt());
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('点赞失败：$e')));
+    }
+  }
+
+  Future<void> _toggleFav() async {
+    try {
+      final me = SessionScope.of(context).name ?? '';
+      if (_fav) {
+        await ApiClient.delete(
+            '/api/posts/${widget.post.id}/fav?user=${Uri.encodeComponent(me)}');
+      } else {
+        await ApiClient.post(
+            '/api/posts/${widget.post.id}/fav?user=${Uri.encodeComponent(me)}',
+            {});
+      }
+      if (!mounted) return;
+      setState(() => _fav = !_fav);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_fav ? '已收藏' : '已取消收藏')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('操作失败：$e')));
+    }
+  }
 
   Future<void> _loadViews() async {
     final me = SessionScope.of(context).name ?? '';
@@ -74,6 +128,23 @@ class _PostPageState extends State<PostPage> {
       if (!out.contains(t)) out.add(t);
     }
     return out;
+  }
+
+  Widget _actBtn(IconData icon, String label, Color? active,
+      VoidCallback onTap) {
+    final col = active ?? Colors.black.withOpacity(.45);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(children: [
+          Icon(icon, size: 17, color: col),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(fontSize: 12, color: col)),
+        ]),
+      ),
+    );
   }
 
   bool _isImg(String line) {
@@ -149,7 +220,26 @@ class _PostPageState extends State<PostPage> {
                               color: Colors.black.withOpacity(0.45))),
                     ]),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    _actBtn(
+                      _liked ? Icons.favorite : Icons.favorite_border,
+                      _likes > 0 ? '$_likes' : '点赞',
+                      _liked ? const Color(0xFFC0455E) : null,
+                      _toggleLike,
+                    ),
+                    const SizedBox(width: 18),
+                    _actBtn(
+                      _fav ? Icons.bookmark : Icons.bookmark_border,
+                      _fav ? '已收藏' : '收藏',
+                      _fav ? const Color(0xFF3E6669) : null,
+                      _toggleFav,
+                    ),
+                    const SizedBox(width: 18),
+                    _actBtn(Icons.chat_bubble_outline, '${_replies.length}', null,
+                        () {}),
+                  ]),
+                  const SizedBox(height: 18),
                   _renderBody(p.body),
                   if (_tagsOf(p.body).isNotEmpty)
                     Padding(
