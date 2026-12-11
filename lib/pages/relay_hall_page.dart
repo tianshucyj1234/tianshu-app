@@ -67,6 +67,66 @@ class _RelayHallPageState extends State<RelayHallPage> {
     if (ok == true) _load();
   }
 
+  /// 任何人都能提交接力主题，等管理员审核
+  Future<void> _submit() async {
+    final t = TextEditingController();
+    final d = TextEditingController();
+    final ppl = TextEditingController();
+    final lim = TextEditingController(text: '3');
+    final rew = TextEditingController(text: '0');
+    final me = SessionScope.of(context).name ?? '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('发起接力画'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: t,
+                decoration: const InputDecoration(hintText: '画什么？（主题）')),
+            const SizedBox(height: 10),
+            TextField(controller: d, maxLines: 3,
+                decoration: const InputDecoration(hintText: '补充说明（可不填）')),
+            const SizedBox(height: 10),
+            TextField(controller: ppl,
+                decoration: const InputDecoration(
+                    hintText: '参与者，逗号分隔（留空=所有人）')),
+            const SizedBox(height: 10),
+            TextField(controller: lim, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: '每人几笔')),
+            const SizedBox(height: 10),
+            TextField(controller: rew, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: '完成奖励积分（可 0）')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('提交审核')),
+        ],
+      ),
+    );
+    if (ok != true || t.text.trim().isEmpty) return;
+    try {
+      await ApiClient.post('/api/relay/submit', {
+        'title': t.text.trim(),
+        'desc': d.text.trim(),
+        'owner': me,
+        'players': ppl.text.trim(),
+        'per_limit': int.tryParse(lim.text.trim()) ?? 3,
+        'reward': int.tryParse(rew.text.trim()) ?? 0,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已提交，等管理员审核通过后出现在大厅')));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('提交没成功，稍后再试')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,6 +135,11 @@ class _RelayHallPageState extends State<RelayHallPage> {
         IconButton(onPressed: _load,
             icon: const Icon(Icons.refresh, size: 20)),
       ]),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _submit,
+        icon: const Icon(Icons.edit_outlined, size: 18),
+        label: const Text('发起接力'),
+      ),
       body: _loading
           ? const SkeletonList(count: 3)
           : _items.isEmpty
