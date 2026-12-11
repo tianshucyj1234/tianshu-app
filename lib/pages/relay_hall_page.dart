@@ -122,7 +122,7 @@ class _RelayHallPageState extends State<RelayHallPage> {
                 color: const Color(0xFFDCEBEC),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text('$turn/$total 笔',
+              child: Text('每人 $limit 笔',
                   style: const TextStyle(fontSize: 10.5,
                       color: Color(0xFF2E4E50))),
             ),
