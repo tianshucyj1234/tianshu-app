@@ -48,6 +48,7 @@ class _MediaPageState extends State<MediaPage> {
   Widget build(BuildContext context) {
     final shown = _shown;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.of(context).push(
