@@ -164,19 +164,35 @@ class _MeTabState extends State<MeTab> with AutomaticKeepAliveClientMixin {
                         await _load();
                       },
                       child: Stack(clipBehavior: Clip.none, children: [
-                        CircleAvatar(
-                          radius: 30,
-                          backgroundColor: const Color(0xFFDCEBEC),
-                          backgroundImage: _avatarUrl.isEmpty
-                              ? null
-                              : NetworkImage(ApiClient.mediaUrl(_avatarUrl)),
-                          onBackgroundImageError: (e, st) {},
-                          child: _avatarUrl.isEmpty
-                              ? Text(
-                                  name.isEmpty ? '?' : name.characters.first,
-                                  style: const TextStyle(fontSize: 22,
-                                      color: Color(0xFF2E4E50)))
-                              : null),
+                        ClipOval(
+                          child: SizedBox(
+                            width: 60, height: 60,
+                            child: _avatarUrl.isEmpty
+                                ? Container(
+                                    color: const Color(0xFFDCEBEC),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                        name.isEmpty
+                                            ? '?' : name.characters.first,
+                                        style: const TextStyle(fontSize: 22,
+                                            color: Color(0xFF2E4E50))),
+                                  )
+                                : Image.network(
+                                    ApiClient.mediaUrl(_avatarUrl),
+                                    fit: BoxFit.cover,
+                                    width: 60, height: 60,
+                                    errorBuilder: (c, e, st) => Container(
+                                      color: const Color(0xFFDCEBEC),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                          name.isEmpty
+                                              ? '?' : name.characters.first,
+                                          style: const TextStyle(fontSize: 22,
+                                              color: Color(0xFF2E4E50))),
+                                    ),
+                                  ),
+                          ),
+                        ),
                         Positioned(right: -2, bottom: -2,
                           child: Container(
                             width: 20, height: 20,
