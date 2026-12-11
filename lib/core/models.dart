@@ -36,11 +36,12 @@ class Post {
   final int? ts;
   final bool pinned;
   final int likes;
+  final String avatar;
 
   Post({
     required this.id, required this.board, required this.title,
     required this.body, required this.author,
-    this.replies = 0, this.ts, this.pinned = false, this.likes = 0,
+    this.replies = 0, this.ts, this.pinned = false, this.likes = 0, this.avatar = '',
   });
 
   factory Post.fromJson(Map j) => Post(
@@ -53,6 +54,7 @@ class Post {
     ts: (j['ts'] is num) ? (j['ts'] as num).toInt() : null,
     pinned: j['pinned'] == 1 || j['pinned'] == true,
     likes: (j['likes'] is num) ? (j['likes'] as num).toInt() : 0,
+    avatar: '${j['avatar'] ?? ''}',
   );
 
   static List<Post> listFrom(dynamic raw) {
