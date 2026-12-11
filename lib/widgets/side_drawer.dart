@@ -36,8 +36,12 @@ class SideDrawer extends StatelessWidget {
   const SideDrawer({super.key});
 
   void _go(BuildContext context, Widget page) {
-    Navigator.of(context).pop();          // 先关抽屉
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    final nav = Navigator.of(context);
+    nav.pop();                            // 先关抽屉
+    // 等抽屉收回动画走完再推页面，避免两层重叠/穿模
+    Future.delayed(const Duration(milliseconds: 260), () {
+      nav.push(MaterialPageRoute(builder: (_) => page));
+    });
   }
 
   @override
