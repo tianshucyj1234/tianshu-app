@@ -97,6 +97,9 @@ class _DrawPageState extends State<DrawPage> {
   double _width = 4;
   double _opacity = 1.0;
   double _grain = 0.0;   // 磨砂程度 0~1
+  double _hue = 260;     // 0~360
+  double _sat = 0.15;    // 0~1
+  double _val = 0.15;    // 0~1
   BrushKind _kind = BrushKind.pen;
   bool _eraser = false;
   int _paper = 0;
@@ -300,6 +303,27 @@ class _DrawPageState extends State<DrawPage> {
         val.clamp(0.06, 1.0)).toColor();
   }
 
+  Size _svSize = const Size(200, 128);
+
+  void _pickSV(Offset p, Size size) {
+    final sat = (p.dx / size.width).clamp(0.0, 1.0);
+    final val = 1.0 - (p.dy / size.height).clamp(0.0, 1.0);
+    setState(() {
+      _sat = sat;
+      _val = val.clamp(0.02, 1.0);
+      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
+      _eraser = false;
+    });
+  }
+
+  void _pickHue(double dy, double h) {
+    setState(() {
+      _hue = (dy / h).clamp(0.0, 0.999) * 360.0;
+      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
+      _eraser = false;
+    });
+  }
+
   String _hex(Color c) {
     final v = c.value.toRadixString(16).padLeft(8, '0');
     return v.substring(2).toUpperCase();
@@ -406,80 +430,62 @@ class _DrawPageState extends State<DrawPage> {
                   activeColor: const Color(0xFF3E6669),
                   onChanged: (v) { setState(() => _grain = v); setSheet(() {}); },
                 ),
-                _label('颜色 · 每族深浅'),
-                SizedBox(
-                  height: 250,
-                  child: ListView.separated(
-                    itemCount: colorFamilies.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (c3, i) {
-                      final fam = colorFamilies[i];
-                      return Row(children: [
-                        SizedBox(
-                          width: 44,
-                          child: Text(fam.name,
-                              style: const TextStyle(fontSize: 10.5,
-                                  color: Color(0x99000000))),
-                        ),
-                        Expanded(
-                          child: Row(
-                            children: List.generate(fam.shades.length, (j) {
-                              final col = fam.shades[j];
-                              final on = _color.value == col.value && !_eraser;
-                              return Expanded(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _color = col; _eraser = false;
-                                    });
-                                    setSheet(() {});
-                                  },
-                                  child: Container(
-                                    height: 26,
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 1.5),
-                                    decoration: BoxDecoration(
-                                      color: col,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: on
-                                            ? Colors.black87
-                                            : Colors.black.withOpacity(.06),
-                                        width: on ? 2 : 0.8,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: col.withOpacity(.35),
-                                          blurRadius: on ? 6 : 2,
-                                          offset: const Offset(0, 1)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
+                _label('取色  #${_hex(_color)}'),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // 饱和度 × 明度 方板（当前色相）
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LayoutBuilder(builder: (lb, cons) {
+                          _svSize = Size(cons.maxWidth, cons.maxHeight);
+                          return GestureDetector(
+                          onPanDown: (d) {
+                            _pickSV(d.localPosition, _svSize);
+                            setSheet(() {});
+                          },
+                          onPanUpdate: (d) {
+                            _pickSV(d.localPosition, _svSize);
+                            setSheet(() {});
+                          },
+                          child: CustomPaint(
+                            painter: _SVFieldPainter(
+                                HSVColor.fromAHSV(1, _hue, 1, 1).toColor()),
                           ),
-                        ),
-                      ]);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Container(
-                    width: 30, height: 30,
-                    decoration: BoxDecoration(
-                      color: _color,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: Colors.black87, width: 1.6),
+                          );
+                        }),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
+                  // 竖向色相条
+                  SizedBox(
+                    width: 26,
+                    height: 128,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: GestureDetector(
+                        onPanDown: (d) {
+                          _pickHue(d.localPosition.dy, 128);
+                          setSheet(() {});
+                        },
+                        onPanUpdate: (d) {
+                          _pickHue(d.localPosition.dy, 128);
+                          setSheet(() {});
+                        },
+                        child: CustomPaint(painter: _HueBarPainter()),
+                      ),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
                   Text('#${_hex(_color)}',
                       style: const TextStyle(fontSize: 11.5,
                           fontFamily: 'monospace')),
                   const Spacer(),
-                  Text('点小方块取色', style: AppText.meta),
+                  Text('拖动能取任意颜色', style: AppText.meta),
                 ]),
                 const SizedBox(height: 16),
                 _label('纸纹'),
@@ -728,4 +734,53 @@ class _HueFieldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HueFieldPainter old) => false;
+}
+
+/// 饱和度-明度方板：横向 白→纯色，纵向 亮→暗
+class _SVFieldPainter extends CustomPainter {
+  final Color hueColor;
+  _SVFieldPainter(this.hueColor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    // 底：纯色相，横向加白
+    canvas.drawRect(rect, Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [Colors.white, hueColor],
+      ).createShader(rect));
+    // 上：加黑（明度）
+    canvas.drawRect(rect, Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0x00000000), Color(0xFF000000)],
+      ).createShader(rect));
+  }
+
+  @override
+  bool shouldRepaint(_SVFieldPainter old) => old.hueColor != hueColor;
+}
+
+/// 竖向色相条（连续）
+class _HueBarPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00),
+          Color(0xFF00FFFF), Color(0xFF0000FF), Color(0xFFFF00FF),
+          Color(0xFFFF0000),
+        ],
+      ).createShader(rect));
+  }
+
+  @override
+  bool shouldRepaint(_HueBarPainter old) => false;
 }
