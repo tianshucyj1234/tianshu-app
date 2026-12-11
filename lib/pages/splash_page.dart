@@ -38,7 +38,7 @@ class _SplashPageState extends State<SplashPage>
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Align(
-          alignment: const Alignment(0, 0.18),
+          alignment: const Alignment(0, -0.06),
           child: AnimatedBuilder(
             animation: _c,
             builder: (c, _) {
