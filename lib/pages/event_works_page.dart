@@ -59,7 +59,8 @@ class _EventWorksPageState extends State<EventWorksPage> {
 
   Future<void> _join() async {
     final ok = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => const DrawPage()));
+        MaterialPageRoute(
+            builder: (_) => const DrawPage(autoBack: true)));
     if (ok != true) return;
     final me = SessionScope.of(context).name ?? '';
     // 取最近一张存档作为提交
