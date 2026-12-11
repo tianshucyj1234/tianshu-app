@@ -37,6 +37,7 @@ class _InboxPageState extends State<InboxPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('收件箱'), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
