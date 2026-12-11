@@ -257,8 +257,25 @@ class _DrawPageState extends State<DrawPage> {
             onPressed: () => setState(() => _zoomMode = !_zoomMode),
           ),
           IconButton(
-            tooltip: '工具栏',
-            icon: const Icon(Icons.tune, size: 20),
+            tooltip: '画笔与颜色',
+            icon: SizedBox(
+              width: 26, height: 26,
+              child: Stack(clipBehavior: Clip.none, children: [
+                const Positioned(
+                  left: -2, bottom: -2,
+                  child: Icon(Icons.palette, size: 20,
+                      color: Color(0xFF3E6669)),
+                ),
+                Positioned(
+                  right: -2, top: -3,
+                  child: Transform.rotate(
+                    angle: 0.6,
+                    child: const Icon(Icons.brush, size: 15,
+                        color: Color(0xFF1A1A1A)),
+                  ),
+                ),
+              ]),
+            ),
             onPressed: () => _openTools(context),
           ),
         ],
@@ -330,6 +347,37 @@ class _DrawPageState extends State<DrawPage> {
                     ]),
                   ),
                 ),
+                // 当前颜色气泡
+                Positioned(
+                  right: 10, top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.92),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(.10),
+                            blurRadius: 8, offset: const Offset(0, 2)),
+                      ],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 18, height: 18,
+                        decoration: BoxDecoration(
+                          color: _eraser ? Colors.white : _color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.black.withOpacity(.25)),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(_eraser ? '橡皮' : '#${_hex(_color)}',
+                          style: const TextStyle(fontSize: 10.5,
+                              fontFamily: 'monospace')),
+                    ]),
+                  ),
+                ),
               ]),
             ),
           ),
@@ -340,9 +388,26 @@ class _DrawPageState extends State<DrawPage> {
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _openTools(context),
-                icon: const Icon(Icons.palette_outlined, size: 17),
-                label: const Text('画笔与颜色'),
+                onPressed: () async {
+                  if (_strokes.isEmpty) return;
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      content: const Text('清空整张画？'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(d, false),
+                            child: const Text('取消')),
+                        FilledButton(
+                            onPressed: () => Navigator.pop(d, true),
+                            child: const Text('清空')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) setState(() => _strokes.clear());
+                },
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('清空'),
               ),
             ),
             const SizedBox(width: 10),
