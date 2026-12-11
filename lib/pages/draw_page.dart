@@ -7,7 +7,7 @@ import '../core/api.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 
-enum BrushKind { pen, pencil, marker, ink, crayon, water, spray, neon }
+enum BrushKind { pen, pencil, marker, ink, crayon, water, spray, neon, chalk, ball, stamp }
 
 class Stroke {
   final List<Offset> pts;
@@ -15,7 +15,10 @@ class Stroke {
   final double width;
   final BrushKind kind;
   final bool eraser;
-  Stroke(this.pts, this.color, this.width, this.kind, this.eraser);
+  final double opacity;
+  final double grain;
+  Stroke(this.pts, this.color, this.width, this.kind, this.eraser,
+      {this.opacity = 1.0, this.grain = 0.0});
 }
 
 const paperNames = ['白纸', '方格', '点阵', '牛皮', '蓝图', '米黄'];
@@ -56,6 +59,8 @@ class _DrawPageState extends State<DrawPage> {
 
   Color _color = const Color(0xFF1A1A1A);
   double _width = 4;
+  double _opacity = 1.0;
+  double _grain = 0.0;   // 磨砂程度 0~1
   BrushKind _kind = BrushKind.pen;
   bool _eraser = false;
   int _paper = 0;
@@ -65,7 +70,8 @@ class _DrawPageState extends State<DrawPage> {
 
   void _start(Offset p) {
     setState(() {
-      _current = Stroke([p], _color, _width, _kind, _eraser);
+      _current = Stroke([p], _color, _width, _kind, _eraser,
+          opacity: _opacity, grain: _grain);
       _strokes.add(_current!);
       _last = p;
     });
@@ -324,41 +330,43 @@ class _DrawPageState extends State<DrawPage> {
                     setState(() { _kind = BrushKind.neon; _eraser = false; });
                     setSheet(() {});
                   }),
+                  _chip('粉笔', _kind == BrushKind.chalk && !_eraser, () {
+                    setState(() { _kind = BrushKind.chalk; _eraser = false; });
+                    setSheet(() {});
+                  }),
+                  _chip('圆珠笔', _kind == BrushKind.ball && !_eraser, () {
+                    setState(() { _kind = BrushKind.ball; _eraser = false; });
+                    setSheet(() {});
+                  }),
+                  _chip('印章', _kind == BrushKind.stamp && !_eraser, () {
+                    setState(() { _kind = BrushKind.stamp; _eraser = false; });
+                    setSheet(() {});
+                  }),
                   _chip('橡皮', _eraser, () {
                     setState(() => _eraser = true);
                     setSheet(() {});
                   }),
                 ]),
                 const SizedBox(height: 16),
-                _label('粗细'),
-                Row(children: [2.0, 4.0, 8.0, 16.0, 28.0].map((w) {
-                  final on = _width == w;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: GestureDetector(
-                      onTap: () { setState(() => _width = w); setSheet(() {}); },
-                      child: Container(
-                        width: 38, height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: on ? const Color(0xFF3E6669)
-                                    : Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.black.withOpacity(.08)),
-                        ),
-                        child: Container(
-                          width: w, height: w,
-                          decoration: BoxDecoration(
-                            color: on ? Colors.white : Colors.black87,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList()),
-                const SizedBox(height: 16),
+                _label('粗细  ${_width.toStringAsFixed(1)} px'),
+                Slider(
+                  value: _width, min: 1, max: 60,
+                  divisions: 59,
+                  activeColor: const Color(0xFF3E6669),
+                  onChanged: (v) { setState(() => _width = v); setSheet(() {}); },
+                ),
+                _label('透明度  ${(_opacity * 100).round()}%'),
+                Slider(
+                  value: _opacity, min: 0.05, max: 1,
+                  activeColor: const Color(0xFF3E6669),
+                  onChanged: (v) { setState(() => _opacity = v); setSheet(() {}); },
+                ),
+                _label('磨砂感  ${(_grain * 100).round()}%'),
+                Slider(
+                  value: _grain, min: 0, max: 1,
+                  activeColor: const Color(0xFF3E6669),
+                  onChanged: (v) { setState(() => _grain = v); setSheet(() {}); },
+                ),
                 _label('颜色（点哪里取哪里）'),
                 StatefulBuilder(builder: (c2, setPick) {
                   return Column(children: [
@@ -580,7 +588,29 @@ class _StrokePainter extends CustomPainter {
             paint.strokeWidth = s.width * 1.3;
             paint.maskFilter = const MaskFilter.blur(BlurStyle.solid, 2.0);
             break;
+          case BrushKind.chalk:
+            paint.color = s.color.withOpacity(.62);
+            paint.strokeWidth = s.width * 1.3;
+            paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4);
+            break;
+          case BrushKind.ball:
+            paint.color = s.color.withOpacity(.92);
+            paint.strokeWidth = s.width * 0.75;
+            break;
+          case BrushKind.stamp:
+            paint.color = s.color;
+            paint.strokeWidth = s.width * 2.8;
+            paint.maskFilter = const MaskFilter.blur(BlurStyle.solid, 1.0);
+            break;
         }
+      }
+
+      // 用户设定的透明度与磨砂
+      paint.color = paint.color.withOpacity(
+          (paint.color.opacity * s.opacity).clamp(0.0, 1.0));
+      if (s.grain > 0) {
+        paint.maskFilter = MaskFilter.blur(
+            BlurStyle.normal, s.grain * 2.6);
       }
 
       if (s.pts.length == 1) {
