@@ -92,18 +92,48 @@ class _RankingPageState extends State<RankingPage> {
                                           Colors.black.withOpacity(.35))),
                             ),
                             const SizedBox(width: 6),
-                            CircleAvatar(
-                              radius: 17,
-                              backgroundColor: const Color(0xFFDCEBEC),
-                              child: Text(
-                                  name.isEmpty ? '?' : name.characters.first,
-                                  style: const TextStyle(fontSize: 13,
-                                      color: Color(0xFF2E4E50))),
+                            ClipOval(
+                              child: SizedBox(
+                                width: 34, height: 34,
+                                child: ('${u['avatar'] ?? ''}').isEmpty
+                                    ? Container(
+                                        color: const Color(0xFFDCEBEC),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                            name.isEmpty
+                                                ? '?' : name.characters.first,
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF2E4E50))),
+                                      )
+                                    : Image.network(
+                                        ApiClient.mediaUrl('${u['avatar']}'),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (c, e, st) => Container(
+                                          color: const Color(0xFFDCEBEC),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                              name.isEmpty
+                                                  ? '?' : name.characters.first,
+                                              style: const TextStyle(
+                                                  fontSize: 13,
+                                                  color: Color(0xFF2E4E50))),
+                                        ),
+                                      ),
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(child: Text(name,
                                 style: const TextStyle(fontSize: 14.5))),
-                            Text('$xp 经验', style: AppText.meta),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text('$xp 经验',
+                                    style: const TextStyle(fontSize: 11.5)),
+                                Text('${u['points'] ?? 0} 积分',
+                                    style: AppText.meta),
+                              ],
+                            ),
                           ]),
                         ),
                       );
