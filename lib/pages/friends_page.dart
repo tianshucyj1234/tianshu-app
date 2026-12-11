@@ -64,7 +64,7 @@ class _FriendsPageState extends State<FriendsPage> {
         title: const Text('添加好友'),
         content: TextField(
           controller: c,
-          decoration: const InputDecoration(hintText: '输入对方用户名'),
+          decoration: const InputDecoration(hintText: '输入用户名或编号（数字）'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false),
