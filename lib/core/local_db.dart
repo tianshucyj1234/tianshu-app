@@ -66,13 +66,14 @@ class LocalDb {
 
   // ── 消息 ──
   static Future<void> putMessage({
+    String? id,
     required String conv, required String sender,
     required String body, int? ts, int state = 0,
   }) async {
     final d = await db;
     final t = ts ?? DateTime.now().millisecondsSinceEpoch;
     await d.insert('messages', {
-      'id': '${conv}_${sender}_$t',
+      'id': id ?? '${conv}_${sender}_$t',
       'conv': conv, 'sender': sender, 'body': body, 'ts': t, 'state': state,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
     await d.insert('convs', {
