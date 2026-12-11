@@ -1,5 +1,7 @@
 /// 搜索帖子与用户
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -15,6 +17,40 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
+  static const _hKey = 'search_history';
+  List<String> _history = [];
+
+  Future<void> _loadHistory() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_hKey);
+      if (raw == null) return;
+      final arr = jsonDecode(raw);
+      if (arr is List && mounted) {
+        setState(() => _history = arr.map((e) => '$e').toList());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _pushHistory(String q) async {
+    final t = q.trim();
+    if (t.isEmpty) return;
+    final l = [t, ..._history.where((x) => x != t)].take(12).toList();
+    setState(() => _history = l);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_hKey, jsonEncode(l));
+    } catch (_) {}
+  }
+
+  Future<void> _clearHistory() async {
+    setState(() => _history = []);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.remove(_hKey);
+    } catch (_) {}
+  }
+
   final _q = TextEditingController();
   List<Post> _posts = const [];
   List<UserLite> _users = const [];
@@ -25,6 +61,7 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() { _q.dispose(); super.dispose(); }
 
   Future<void> _run() async {
+    _pushHistory(_q.text);
     final kw = _q.text.trim();
     if (kw.isEmpty) return;
     setState(() { _loading = true; _done = false; });
@@ -49,6 +86,50 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   @override
+  /// 搜索历史
+  Widget _historyCard() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text('最近搜索', style: TextStyle(fontSize: 11.5,
+                color: Colors.black.withOpacity(.42))),
+            const Spacer(),
+            GestureDetector(
+              onTap: _clearHistory,
+              child: Text('清空', style: TextStyle(fontSize: 11.5,
+                  color: Colors.black.withOpacity(.42))),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: _history.map((h) =>
+            GestureDetector(
+              onTap: () { _q.text = h; _run(); },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.85),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.black.withOpacity(.06)),
+                ),
+                child: Text(h, style: const TextStyle(fontSize: 12)),
+              ),
+            )).toList()),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuery.isNotEmpty) _q.text = widget.initialQuery;
+    _loadHistory();
+  }
+
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('搜索')),
@@ -80,6 +161,7 @@ class _SearchPageState extends State<SearchPage> {
           ]),
         ),
         if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (!_loading && _history.isNotEmpty) _historyCard(),
         Expanded(
           child: !_done
               ? Center(child: Text('输入关键词开始搜索',
