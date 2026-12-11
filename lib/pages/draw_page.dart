@@ -86,7 +86,9 @@ const paletteColors = <Color>[
 class DrawPage extends StatefulWidget {
   /// 不为空时：画完提交为接力板的一层
   final String? relayId;
-  const DrawPage({super.key, this.relayId});
+  /// 已有的层（接力画：垫在底下显示）
+  final List<String> baseLayers;
+  const DrawPage({super.key, this.relayId, this.baseLayers = const []});
   @override
   State<DrawPage> createState() => _DrawPageState();
 }
@@ -103,8 +105,10 @@ class _DrawPageState extends State<DrawPage> {
   double _hue = 260;     // 0~360
   double _sat = 0.15;    // 0~1
   double _val = 0.15;    // 0~1
+  bool _zoomMode = false;
+  double _scale = 1.0;
   int _layer = 0;        // 当前图层
-  final List<bool> _layerOn = [true, true, true];
+  final List<bool> _layerOn = <bool>[true];   // 动态，可无限加
   BrushKind _kind = BrushKind.pen;
   bool _eraser = false;
   int _paper = 0;
@@ -246,6 +250,12 @@ class _DrawPageState extends State<DrawPage> {
             },
           ),
           IconButton(
+            tooltip: _zoomMode ? '退出缩放' : '缩放画布',
+            icon: Icon(_zoomMode ? Icons.zoom_out_map
+                                 : Icons.zoom_in, size: 20),
+            onPressed: () => setState(() => _zoomMode = !_zoomMode),
+          ),
+          IconButton(
             tooltip: '工具栏',
             icon: const Icon(Icons.tune, size: 20),
             onPressed: () => _openTools(context),
@@ -285,8 +295,23 @@ class _DrawPageState extends State<DrawPage> {
                     Positioned.fill(
                       child: CustomPaint(painter: _PaperPainter(_paper)),
                     ),
+                    // 接力：把已有的层垫在底下
+                    ...widget.baseLayers.map((u) => Positioned.fill(
+                          child: IgnorePointer(
+                            child: Image.network(
+                              ApiClient.mediaUrl(u),
+                              fit: BoxFit.contain,
+                              errorBuilder: (c, e, st) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        )),
                     Positioned.fill(
-                      child: Listener(
+                      child: InteractiveViewer(
+                        scaleEnabled: _zoomMode,
+                        minScale: 1.0,
+                        maxScale: 6.0,
+                        child: Listener(
                         behavior: HitTestBehavior.opaque,
                         onPointerDown: (e) => _start(e.localPosition),
                         onPointerMove: (e) => _move(e.localPosition),
@@ -296,6 +321,7 @@ class _DrawPageState extends State<DrawPage> {
                           painter: _StrokePainter(
                               _strokes, _paperColor(_paper), _layerOn),
                         ),
+                      ),
                       ),
                     ),
                   ]),
@@ -533,7 +559,11 @@ class _DrawPageState extends State<DrawPage> {
                 ]),
                 const SizedBox(height: 16),
                 _label('图层（上层盖下层）'),
-                Row(children: List.generate(3, (i) {
+                SizedBox(
+                  height: 42,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: List.generate(_layerOn.length, (i) {
                   final on = _layerOn[i];
                   final active = _layer == i;
                   return Padding(
@@ -573,10 +603,30 @@ class _DrawPageState extends State<DrawPage> {
                       ),
                     ),
                   );
-                })),
+                }),
+                  ),
+                ),
                 Text('点选切换层，长按隐藏',
                     style: TextStyle(fontSize: 10.5,
                         color: Colors.black.withOpacity(.35))),
+                const SizedBox(height: 8),
+                Row(children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _layerOn.add(true);
+                        _layer = _layerOn.length - 1;
+                      });
+                      setSheet(() {});
+                    },
+                    icon: const Icon(Icons.add, size: 15),
+                    label: const Text('加一层',
+                        style: TextStyle(fontSize: 12)),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('共 ${_layerOn.length} 层',
+                      style: AppText.meta),
+                ]),
                 const SizedBox(height: 14),
                 _label('纸纹'),
                 Wrap(spacing: 8, runSpacing: 8, children:
