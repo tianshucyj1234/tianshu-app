@@ -90,7 +90,10 @@ class DrawPage extends StatefulWidget {
   final String? relayId;
   /// 已有的层（接力画：垫在底下显示）
   final List<String> baseLayers;
-  const DrawPage({super.key, this.relayId, this.baseLayers = const []});
+  /// 导出后自动返回 true（供活动/上传流程捕获）
+  final bool autoBack;
+  const DrawPage({super.key, this.relayId, this.baseLayers = const [],
+      this.autoBack = false});
   @override
   State<DrawPage> createState() => _DrawPageState();
 }
@@ -223,7 +226,10 @@ class _DrawPageState extends State<DrawPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('已保存到媒体：$url'),
-          duration: const Duration(seconds: 4)));
+          duration: const Duration(seconds: 2)));
+      if (widget.autoBack) {
+        Navigator.of(context).pop(true);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
