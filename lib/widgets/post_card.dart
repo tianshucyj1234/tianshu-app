@@ -29,6 +29,20 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
+String _stripLinks(String body) {
+  final out = <String>[];
+  for (final line in body.split('\n')) {
+    final t = line.trim().toLowerCase();
+    if (t.startsWith('http') &&
+        (t.endsWith('.png') || t.endsWith('.jpg') || t.endsWith('.jpeg') ||
+         t.endsWith('.gif') || t.endsWith('.webp') || t.endsWith('.mp4'))) {
+      continue;
+    }
+    out.add(line);
+  }
+  return out.join('\n').trim();
+}
+
 class _PostCardState extends State<PostCard> {
   int _likes = 0;
   bool _liked = false;
@@ -89,9 +103,9 @@ class _PostCardState extends State<PostCard> {
                   maxLines: 3, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, height: 1.45,
                       fontWeight: FontWeight.w600, color: AppColor.ink)),
-              if (post.body.trim().isNotEmpty) ...[
+              if (_stripLinks(post.body).isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(post.body,
+                Text(_stripLinks(post.body),
                     maxLines: 3, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.5, height: 1.75,
                         color: Colors.black.withOpacity(0.52))),
@@ -132,6 +146,15 @@ class _PostCardState extends State<PostCard> {
               ]),
               const SizedBox(height: 8),
               Row(children: [
+                CircleAvatar(
+                  radius: 9,
+                  backgroundColor: const Color(0xFFDCEBEC),
+                  child: Text(
+                      post.author.isEmpty ? '?' : post.author.characters.first,
+                      style: const TextStyle(fontSize: 9,
+                          color: Color(0xFF2E4E50))),
+                ),
+                const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 3),
