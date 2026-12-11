@@ -28,7 +28,12 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _me = SessionScope.of(context).name ?? '我';
+      final n = SessionScope.of(context).name;
+      if (n == null || n.isEmpty) {
+        if (mounted) Navigator.of(context).maybePop();
+        return;
+      }
+      _me = n;
       await _loadLocal();
       _startPolling();
       _markRead();
@@ -89,7 +94,7 @@ class _ChatPageState extends State<ChatPage> {
           changed = true;
         }
         if (changed) await _loadLocal();
-        _markRead();
+        _markRead();   // 每轮都标一次，确保未读清零
       } catch (_) {}
     });
   }
