@@ -526,7 +526,12 @@ class _AdminPageState extends State<AdminPage>
       ),
     );
     if (ok != true) return;
-    if (t.text.trim().isEmpty) return;
+    if (t.text.trim().isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('标题不能为空')));
+      return;
+    }
     await _run(
         () => ApiClient.post('/api/notices',
             {'title': t.text.trim(), 'body': b.text.trim()}, headers: _h),
