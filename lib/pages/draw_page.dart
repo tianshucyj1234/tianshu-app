@@ -21,6 +21,42 @@ class Stroke {
       {this.opacity = 1.0, this.grain = 0.0});
 }
 
+class ColorFamily {
+  final String name;
+  final List<Color> shades;
+  const ColorFamily(this.name, this.shades);
+}
+
+List<ColorFamily> _mkFamilies() {
+  const bases = <String, double>{
+    '灰': 0, '红': 0, '橙': 28, '黄': 52, '绿': 120,
+    '青': 175, '蓝': 212, '紫': 268, '粉': 330, '棕': 24,
+  };
+  final out = <ColorFamily>[];
+  for (final e in bases.entries) {
+    if (e.key == '灰') {
+      out.add(const ColorFamily('灰', [
+        Color(0xFFF7F7F7), Color(0xFFE2E2E2), Color(0xFFC4C4C4),
+        Color(0xFF9E9E9E), Color(0xFF787878), Color(0xFF525252),
+        Color(0xFF2E2E2E), Color(0xFF0D0D0D),
+      ]));
+      continue;
+    }
+    final sat = e.key == '棕' ? 0.45 : 0.85;
+    final shades = <Color>[];
+    for (var i = 0; i < 8; i++) {
+      final v = 0.98 - i * 0.115;
+      final s2 = sat * (1.0 - i * 0.03);
+      shades.add(HSVColor.fromAHSV(1, e.value, s2, v.clamp(0.12, 1.0))
+          .toColor());
+    }
+    out.add(ColorFamily(e.key, shades));
+  }
+  return out;
+}
+
+final colorFamilies = _mkFamilies();
+
 const paperNames = ['白纸', '方格', '点阵', '牛皮', '蓝图', '米黄'];
 const paletteColors = <Color>[
   Color(0xFF1A1A1A), Color(0xFF4A4A4A), Color(0xFF8A8A8A), Color(0xFFD9D9D9),
@@ -370,71 +406,81 @@ class _DrawPageState extends State<DrawPage> {
                   activeColor: const Color(0xFF3E6669),
                   onChanged: (v) { setState(() => _grain = v); setSheet(() {}); },
                 ),
-                _label('颜色（点哪里取哪里）'),
-                StatefulBuilder(builder: (c2, setPick) {
-                  return Column(children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        height: 132,
-                        width: double.infinity,
-                        child: GestureDetector(
-                          onPanDown: (d) {
-                            final box = c2.findRenderObject() as RenderBox?;
-                            if (box == null) return;
-                            final size = box.size;
-                            final col = _colorAt(d.localPosition, size);
-                            setState(() { _color = col; _eraser = false; });
-                            setPick(() {});
-                          },
-                          onPanUpdate: (d) {
-                            final box = c2.findRenderObject() as RenderBox?;
-                            if (box == null) return;
-                            final size = box.size;
-                            final col = _colorAt(d.localPosition, size);
-                            setState(() { _color = col; _eraser = false; });
-                            setPick(() {});
-                          },
-                          child: CustomPaint(painter: _HueFieldPainter()),
+                _label('颜色 · 每族深浅'),
+                SizedBox(
+                  height: 250,
+                  child: ListView.separated(
+                    itemCount: colorFamilies.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (c3, i) {
+                      final fam = colorFamilies[i];
+                      return Row(children: [
+                        SizedBox(
+                          width: 44,
+                          child: Text(fam.name,
+                              style: const TextStyle(fontSize: 10.5,
+                                  color: Color(0x99000000))),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      Container(
-                        width: 34, height: 34,
-                        decoration: BoxDecoration(
-                          color: _color,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.black87, width: 2),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text('#${_hex(_color)}',
-                          style: const TextStyle(fontSize: 12,
-                              fontFamily: 'monospace')),
-                      const Spacer(),
-                      Text('常用', style: AppText.meta),
-                      const SizedBox(width: 8),
-                      ...paletteColors.take(8).map((col) =>
-                        GestureDetector(
-                          onTap: () {
-                            setState(() { _color = col; _eraser = false; });
-                            setPick(() {});
-                          },
-                          child: Container(
-                            width: 20, height: 20,
-                            margin: const EdgeInsets.only(left: 4),
-                            decoration: BoxDecoration(
-                              color: col, shape: BoxShape.circle,
-                              border: Border.all(color:
-                                  Colors.black.withOpacity(.12)),
-                            ),
+                        Expanded(
+                          child: Row(
+                            children: List.generate(fam.shades.length, (j) {
+                              final col = fam.shades[j];
+                              final on = _color.value == col.value && !_eraser;
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _color = col; _eraser = false;
+                                    });
+                                    setSheet(() {});
+                                  },
+                                  child: Container(
+                                    height: 26,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: col,
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: on
+                                            ? Colors.black87
+                                            : Colors.black.withOpacity(.06),
+                                        width: on ? 2 : 0.8,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: col.withOpacity(.35),
+                                          blurRadius: on ? 6 : 2,
+                                          offset: const Offset(0, 1)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
                           ),
-                        )),
-                    ]),
-                  ]);
-                }),
+                        ),
+                      ]);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Container(
+                    width: 30, height: 30,
+                    decoration: BoxDecoration(
+                      color: _color,
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: Colors.black87, width: 1.6),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('#${_hex(_color)}',
+                      style: const TextStyle(fontSize: 11.5,
+                          fontFamily: 'monospace')),
+                  const Spacer(),
+                  Text('点小方块取色', style: AppText.meta),
+                ]),
                 const SizedBox(height: 16),
                 _label('纸纹'),
                 Wrap(spacing: 8, runSpacing: 8, children:
