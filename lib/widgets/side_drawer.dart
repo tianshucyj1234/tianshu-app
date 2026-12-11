@@ -47,9 +47,7 @@ class SideDrawer extends StatelessWidget {
       child: ClipRRect(
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(22)),
         child: Container(
-            color: dark
-                ? const Color(0xFF243132).withOpacity(.90)
-                : Colors.white.withOpacity(.80),
+            color: dark ? const Color(0xFF243132) : const Color(0xFFF3F7F7),
             child: SafeArea(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
