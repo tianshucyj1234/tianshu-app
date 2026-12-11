@@ -195,7 +195,7 @@ class ApiClient {
     final s = '$e';
     if (s.contains('TimeoutException')) return '请求超时';
     if (s.contains('HandshakeException')) return '安全连接失败（证书问题）';
-    if (s.contains('SocketException')) return '连接不上服务器（端口被拦？）';
+    if (s.contains('SocketException')) return '服务器暂时连不上，稍后再试';
     if (s.contains('ClientException')) return '网络请求失败：$s';
     return '网络错误：$s';
   }
