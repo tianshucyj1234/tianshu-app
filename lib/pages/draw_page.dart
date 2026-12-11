@@ -363,6 +363,32 @@ class _DrawPageState extends State<DrawPage> {
     );
   }
 
+  Size _svSize = const Size(200, 128);
+
+  void _pickSV(Offset p, Size size) {
+    final sat = (p.dx / size.width).clamp(0.0, 1.0);
+    final val = 1.0 - (p.dy / size.height).clamp(0.0, 1.0);
+    setState(() {
+      _sat = sat;
+      _val = val.clamp(0.02, 1.0);
+      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
+      _eraser = false;
+    });
+  }
+
+  void _pickHue(double dy, double h) {
+    setState(() {
+      _hue = (dy / h).clamp(0.0, 0.999) * 360.0;
+      _color = HSVColor.fromAHSV(1, _hue, _sat, _val).toColor();
+      _eraser = false;
+    });
+  }
+
+  String _hex(Color c) {
+    final v = c.value.toRadixString(16).padLeft(8, '0');
+    return v.substring(2).toUpperCase();
+  }
+
   Color _paperColor(int i) {
     switch (i) {
       case 3: return const Color(0xFFE8DCC8);
