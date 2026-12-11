@@ -98,6 +98,7 @@ class _AgentPageState extends State<AgentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('AI Agent'), actions: [
         IconButton(
           onPressed: () async {
