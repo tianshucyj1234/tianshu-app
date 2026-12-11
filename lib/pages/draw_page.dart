@@ -625,7 +625,16 @@ class _DrawPageState extends State<DrawPage> {
                       setState(() => _paper = i);
                       setSheet(() {});
                     }))),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 44,
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(c).pop(),
+                    child: const Text('收起'),
+                  ),
+                ),
+                const SizedBox(height: 4),
               ],
             ),
           ),
