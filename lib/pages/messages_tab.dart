@@ -51,8 +51,6 @@ class _MessagesTabState extends State<MessagesTab>
     super.dispose();
   }
 
-  @override
-  void dispose() { _q.dispose(); super.dispose(); }
 
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() { _loading = true; _err = null; });
