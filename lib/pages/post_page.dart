@@ -41,16 +41,15 @@ class _PostPageState extends State<PostPage> {
 
   Future<void> _toggleLike() async {
     try {
+      final me = SessionScope.of(context).name ?? '';
       final r = await ApiClient.post(
-          '/api/posts/${widget.post.id}/like', {});
+          '/api/posts/${widget.post.id}/like', {'name': me});
       if (!mounted) return;
-      setState(() {
-        _liked = !_liked;
-        _likes += _liked ? 1 : -1;
-        if (_likes < 0) _likes = 0;
-      });
-      if (r is Map && r['likes'] is num) {
-        setState(() => _likes = (r['likes'] as num).toInt());
+      if (r is Map) {
+        setState(() {
+          if (r['likes'] is num) _likes = (r['likes'] as num).toInt();
+          if (r['liked'] is bool) _liked = r['liked'] as bool;
+        });
       }
     } catch (e) {
       if (!mounted) return;
