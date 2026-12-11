@@ -143,8 +143,6 @@ class _AdminPageState extends State<AdminPage>
             child: const Text('更换密钥',
                 style: TextStyle(fontSize: 12.5)),
           ),
-        ],
-        actions: [
           IconButton(onPressed: _load,
               icon: const Icon(Icons.refresh, size: 20)),
         ],
