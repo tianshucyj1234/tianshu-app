@@ -24,6 +24,7 @@ import '../pages/media_page.dart';
 import '../pages/my_posts_page.dart';
 import '../pages/notices_page.dart';
 import '../pages/plugins_page.dart';
+import '../pages/skills_page.dart';
 import '../pages/search_page.dart';
 import '../pages/upload_page.dart';
 import '../pages/workshop_page.dart';
@@ -82,6 +83,7 @@ class SideDrawer extends StatelessWidget {
                   _item(context, Icons.key_outlined, 'AI 接入', const AiSettingsPage()),
                   _item(context, Icons.psychology_outlined, 'AI 记忆', const AiMemoryPage()),
                   _item(context, Icons.extension_outlined, '插件中心', const PluginsPage()),
+                  _item(context, Icons.auto_awesome_outlined, '技能', const SkillsPage()),
                   _item(context, Icons.storefront_outlined, '插件市场', const MarketPage()),
                   _item(context, Icons.cloud_upload_outlined, '上传', const UploadPage()),
                   _group('设置'),
