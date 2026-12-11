@@ -83,7 +83,9 @@ const paletteColors = <Color>[
 ];
 
 class DrawPage extends StatefulWidget {
-  const DrawPage({super.key});
+  /// 不为空时：画完提交为接力板的一层
+  final String? relayId;
+  const DrawPage({super.key, this.relayId});
   @override
   State<DrawPage> createState() => _DrawPageState();
 }
@@ -108,6 +110,7 @@ class _DrawPageState extends State<DrawPage> {
   Offset? _last;
 
   void _start(Offset p) {
+    _filtered = p;
     setState(() {
       _current = Stroke([p], _color, _width, _kind, _eraser,
           opacity: _opacity, grain: _grain);
@@ -116,20 +119,37 @@ class _DrawPageState extends State<DrawPage> {
     });
   }
 
-  void _move(Offset p) {
+  Offset? _filtered;
+
+  /// 一阶低通：0.62 权重保留跟手，0.38 抑制抖动
+  Offset _lowPass(Offset raw) {
+    final prev = _filtered;
+    if (prev == null) return raw;
+    final v = Offset(
+      prev.dx + (raw.dx - prev.dx) * 0.62,
+      prev.dy + (raw.dy - prev.dy) * 0.62,
+    );
+    _filtered = v;
+    return v;
+  }
+
+  void _move(Offset rawP) {
     final cur = _current;
     if (cur == null) return;
+    final p = _lowPass(rawP);
     // 高精度：把两点之间插值（距离 > 2px 时补点），避免快速划动出现折线
     final last = cur.pts.isEmpty ? p : cur.pts.last;
     final d = (p - last).distance;
-    if (d > 2) {
-      final n = (d / 2).ceil();
+    if (d > 1) {
+      final n = d.ceil();
       for (var i = 1; i <= n; i++) {
         cur.pts.add(Offset.lerp(last, p, i / n)!);
       }
     } else {
       cur.pts.add(p);
     }
+    // 笔尾补原始点，保证跟手不留缝
+    if ((rawP - p).distance > 0.5) cur.pts.add(rawP);
     _last = p;
     setState(() {});
   }
@@ -137,6 +157,7 @@ class _DrawPageState extends State<DrawPage> {
   void _end() {
     _current = null;
     _last = null;
+    _filtered = null;
   }
 
   void _undo() {
@@ -158,6 +179,27 @@ class _DrawPageState extends State<DrawPage> {
       final url = await ApiClient.uploadMedia(tmp, me);
       if (!mounted) return;
       setState(() => _saving = false);
+
+      // 接力模式：把这一层提交给接力板
+      if (widget.relayId != null) {
+        try {
+          await ApiClient.post('/api/relay/${widget.relayId}/paint', {
+            'name': me,
+            'url': url,
+          });
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('已提交这一层，轮到下一位了')));
+          Navigator.of(context).pop(true);
+          return;
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('提交失败：$e')));
+          return;
+        }
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('已保存到媒体：$url'),
           duration: const Duration(seconds: 4)));
@@ -241,13 +283,12 @@ class _DrawPageState extends State<DrawPage> {
                       child: CustomPaint(painter: _PaperPainter(_paper)),
                     ),
                     Positioned.fill(
-                      child: GestureDetector(
+                      child: Listener(
                         behavior: HitTestBehavior.opaque,
-                        onPanStart: (d) => _start(d.localPosition),
-                        onPanUpdate: (d) => _move(d.localPosition),
-                        onPanEnd: (_) => _end(),
-                        onTapDown: (d) => _start(d.localPosition),
-                        onTapUp: (_) => _end(),
+                        onPointerDown: (e) => _start(e.localPosition),
+                        onPointerMove: (e) => _move(e.localPosition),
+                        onPointerUp: (_) => _end(),
+                        onPointerCancel: (_) => _end(),
                         child: CustomPaint(
                           painter: _StrokePainter(
                               _strokes, _paperColor(_paper)),
