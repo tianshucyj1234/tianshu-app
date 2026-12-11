@@ -1,6 +1,7 @@
 /// 好友申请与列表
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/toast.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
@@ -37,16 +38,22 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Future<void> _accept(String name) async {
     try {
-      await ApiClient.post('/api/friends/accept', {'name': name});
+      final me = SessionScope.of(context).name ?? '';
+      await ApiClient.post('/api/friends/accept',
+          {'from_user': me, 'to_user': name, 'name': name});
       _load();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) showFail(context, '通过');
+    }
   }
 
   Future<void> _reject(String name) async {
     try {
       await ApiClient.post('/api/friends/reject', {'name': name});
       _load();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) showFail(context, '拒绝');
+    }
   }
 
   Future<void> _addDialog() async {
