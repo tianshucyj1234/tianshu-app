@@ -1,7 +1,9 @@
 /// 帖子卡片、骨架屏、空态、错误态
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/api.dart';
 import '../core/models.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import 'glass.dart';
 
@@ -18,10 +20,41 @@ String? _firstImage(String body) {
   return null;
 }
 
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   final Post post;
   final VoidCallback? onTap;
   const PostCard({super.key, required this.post, this.onTap});
+
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  int _likes = 0;
+  bool _liked = false;
+  bool _init = false;
+
+  Post get post => widget.post;
+  VoidCallback? get onTap => widget.onTap;
+
+  @override
+  void initState() {
+    super.initState();
+    _likes = post.likes;
+    _init = true;
+  }
+
+  Future<void> _like() async {
+    try {
+      final me = SessionScope.of(context).name ?? '';
+      final r = await ApiClient.post('/api/posts/${post.id}/like', {'name': me});
+      if (!mounted || r is! Map) return;
+      setState(() {
+        if (r['likes'] is num) _likes = (r['likes'] as num).toInt();
+        if (r['liked'] is bool) _liked = r['liked'] as bool;
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +106,31 @@ class PostCard extends StatelessWidget {
                       errorBuilder: (c, e, st) => const SizedBox.shrink()),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Spacer(),
+                InkWell(
+                  onTap: _like,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 3),
+                    child: Row(children: [
+                      Icon(_liked ? Icons.favorite : Icons.favorite_border,
+                          size: 15,
+                          color: _liked
+                              ? const Color(0xFFC0455E)
+                              : Colors.black.withOpacity(.35)),
+                      const SizedBox(width: 4),
+                      Text('$_likes', style: TextStyle(fontSize: 11,
+                          color: _liked
+                              ? const Color(0xFFC0455E)
+                              : Colors.black.withOpacity(.35))),
+                    ]),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 8),
               Row(children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
