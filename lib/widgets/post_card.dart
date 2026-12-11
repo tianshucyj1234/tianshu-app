@@ -207,68 +207,23 @@ class _PostCardState extends State<PostCard> {
 /// 骨架屏：加载时占位，避免白屏跳动
 class SkeletonList extends StatelessWidget {
   final int count;
-  const SkeletonList({super.key, this.count = 4});
+  const SkeletonList({super.key, this.count = 3});
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
-      itemCount: count,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (c, i) => Container(
-        height: 108,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(color: AppColor.line),
+    // 极轻的占位：只画一条呼吸的细线，避免出现"陌生界面"
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 26, 24, 26),
+      child: Column(children: List.generate(count, (i) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Container(
+          height: 1.2,
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(.05),
+            borderRadius: BorderRadius.circular(1),
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class EmptyState extends StatelessWidget {
-  final String title;
-  final String? hint;
-  final IconData icon;
-  const EmptyState({super.key, required this.title, this.hint,
-      this.icon = Icons.inbox_outlined});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 34, color: Colors.black.withOpacity(0.12)),
-        const SizedBox(height: 16),
-        Text(title, style: TextStyle(fontSize: 14.5,
-            color: Colors.black.withOpacity(0.5))),
-        if (hint != null) ...[
-          const SizedBox(height: 8),
-          Text(hint!, style: TextStyle(fontSize: 12.5,
-              color: Colors.black.withOpacity(0.3))),
-        ],
-      ]),
-    );
-  }
-}
-
-class ErrorState extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const ErrorState({super.key, required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.cloud_off, size: 30,
-            color: Colors.black.withOpacity(0.15)),
-        const SizedBox(height: 14),
-        Text(message, style: TextStyle(fontSize: 13.5,
-            color: Colors.black.withOpacity(0.55))),
-        const SizedBox(height: 18),
-        OutlinedButton(onPressed: onRetry, child: const Text('重试')),
-      ]),
+      ))),
     );
   }
 }
