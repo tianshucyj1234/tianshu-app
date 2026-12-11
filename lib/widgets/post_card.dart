@@ -146,13 +146,33 @@ class _PostCardState extends State<PostCard> {
               ]),
               const SizedBox(height: 8),
               Row(children: [
-                CircleAvatar(
-                  radius: 9,
-                  backgroundColor: const Color(0xFFDCEBEC),
-                  child: Text(
-                      post.author.isEmpty ? '?' : post.author.characters.first,
-                      style: const TextStyle(fontSize: 9,
-                          color: Color(0xFF2E4E50))),
+                ClipOval(
+                  child: SizedBox(
+                    width: 18, height: 18,
+                    child: post.avatar.isEmpty
+                        ? Container(
+                            color: const Color(0xFFDCEBEC),
+                            alignment: Alignment.center,
+                            child: Text(
+                                post.author.isEmpty
+                                    ? '?' : post.author.characters.first,
+                                style: const TextStyle(fontSize: 9,
+                                    color: Color(0xFF2E4E50))),
+                          )
+                        : Image.network(
+                            ApiClient.mediaUrl(post.avatar),
+                            fit: BoxFit.cover,
+                            errorBuilder: (c, e, st) => Container(
+                              color: const Color(0xFFDCEBEC),
+                              alignment: Alignment.center,
+                              child: Text(
+                                  post.author.isEmpty
+                                      ? '?' : post.author.characters.first,
+                                  style: const TextStyle(fontSize: 9,
+                                      color: Color(0xFF2E4E50))),
+                            ),
+                          ),
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Container(
