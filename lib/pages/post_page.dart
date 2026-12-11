@@ -195,6 +195,7 @@ class _PostPageState extends State<PostPage> {
   Widget build(BuildContext context) {
     final p = widget.post;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('帖子')),
       body: Column(children: [
         Expanded(
