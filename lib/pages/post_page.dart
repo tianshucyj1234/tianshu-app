@@ -17,6 +17,17 @@ class PostPage extends StatefulWidget {
 class _PostPageState extends State<PostPage> {
   List<Reply> _replies = const [];
   int _views = 0;
+  String _avatar = '';
+
+  Future<void> _loadAvatar() async {
+    try {
+      final j = await ApiClient.get(
+          '/api/profile/${Uri.encodeComponent(widget.post.author)}');
+      if (j is Map && j['avatar'] is String) {
+        setState(() => _avatar = j['avatar'] as String);
+      }
+    } catch (_) {}
+  }
   int _likes = 0;
   bool _liked = false;
   bool _fav = false;
@@ -25,7 +36,7 @@ class _PostPageState extends State<PostPage> {
   final _input = TextEditingController();
 
   @override
-  void initState() { super.initState(); _load(); _loadViews(); _loadMeta(); }
+  void initState() { super.initState(); _load(); _loadViews(); _loadAvatar(); _loadMeta(); }
 
   @override
   void dispose() { _input.dispose(); super.dispose(); }
@@ -210,9 +221,30 @@ class _PostPageState extends State<PostPage> {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => UserPage(name: p.author))),
                     child: Row(children: [
-                      CircleAvatar(radius: 12,
-                        child: Text(p.author.characters.first,
-                            style: const TextStyle(fontSize: 10))),
+                      ClipOval(
+                        child: SizedBox(
+                          width: 24, height: 24,
+                          child: _avatar.isEmpty
+                              ? Container(
+                                  color: const Color(0xFFDCEBEC),
+                                  alignment: Alignment.center,
+                                  child: Text(p.author.characters.first,
+                                      style: const TextStyle(fontSize: 10,
+                                          color: Color(0xFF2E4E50))),
+                                )
+                              : Image.network(
+                                  ApiClient.mediaUrl(_avatar),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (c, e, st) => Container(
+                                    color: const Color(0xFFDCEBEC),
+                                    alignment: Alignment.center,
+                                    child: Text(p.author.characters.first,
+                                        style: const TextStyle(fontSize: 10,
+                                            color: Color(0xFF2E4E50))),
+                                  ),
+                                ),
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Text('${p.author} · ${timeAgo(p.ts)}'
                       '${_views > 0 ? ' · $_views 次浏览' : ''}',
