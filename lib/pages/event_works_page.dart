@@ -7,6 +7,7 @@ import '../widgets/glass.dart';
 import '../widgets/post_card.dart';
 import 'draw_page.dart';
 import 'media_viewer_page.dart';
+import '../widgets/star_rating.dart';
 
 class EventWorksPage extends StatefulWidget {
   final String eventId;
@@ -40,6 +41,19 @@ class _EventWorksPageState extends State<EventWorksPage> {
       }
     } catch (_) {
       setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _rate(String workId, double stars) async {
+    final me = SessionScope.of(context).name ?? '';
+    try {
+      await ApiClient.post('/api/events/rate',
+          {'work': workId, 'name': me, 'stars': stars});
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('评分失败：$e')));
     }
   }
 
@@ -134,14 +148,29 @@ class _EventWorksPageState extends State<EventWorksPage> {
                             ),
                           ),
                           const SizedBox(height: 6),
+                          Text('${m['name'] ?? ''}', style: AppText.meta,
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 2),
                           Row(children: [
-                            Text('${m['name'] ?? ''}', style: AppText.meta),
-                            const Spacer(),
-                            if (i == 0 && _reward > 0)
-                              Text('推荐', style: TextStyle(
-                                  fontSize: 10,
-                                  color: const Color(0xFFB08D3E))),
+                            StarRating(
+                              value: ((m['avg'] is num)
+                                  ? (m['avg'] as num).toDouble() : 0),
+                              size: 13,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${(m['avg'] is num) ? (m['avg'] as num).toStringAsFixed(1) : '0.0'}'
+                              '（${m['raters'] ?? 0}）',
+                              style: const TextStyle(fontSize: 9.5,
+                                  color: Color(0x99000000))),
                           ]),
+                          const SizedBox(height: 2),
+                          HalfStarPicker(
+                            value: 0,
+                            size: 20,
+                            onChanged: (v) =>
+                                _rate('${m['id']}', v),
+                          ),
                         ],
                       ),
                     );
