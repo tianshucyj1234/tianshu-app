@@ -37,19 +37,25 @@ class _RelayHallPageState extends State<RelayHallPage> {
     final players = (m['players'] is List)
         ? (m['players'] as List).map((e) => '$e').toList()
         : <String>[];
-    final turn = (m['turn'] is num) ? (m['turn'] as num).toInt() : 0;
     final me = SessionScope.of(context).name ?? '';
-    final total = players.length * ((m['per_limit'] is num)
-        ? (m['per_limit'] as num).toInt() : 1);
-    if ('${m['status']}' == 'done' || turn >= total) {
+    final limit = (m['per_limit'] is num) ? (m['per_limit'] as num).toInt() : 1;
+    if ('${m['status']}' == 'done') {
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('这板已经画完了')));
       return;
     }
-    final who = turn < players.length ? players[turn] : players[turn % players.length];
-    if (players.isNotEmpty && who != me) {
+    if (players.isNotEmpty && !players.contains(me)) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('现在轮到 $who，还不到你')));
+          const SnackBar(content: Text('你不在这个接力板名单里')));
+      return;
+    }
+    final prog = (m['progress'] is Map) ? m['progress'] as Map : {};
+    final mine = prog[me];
+    final used = (mine is Map && mine['used'] is num)
+        ? (mine['used'] as num).toInt() : 0;
+    if (used >= limit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('你已经画满 $limit 笔了，等别人补')));
       return;
     }
     final base = (m['layers'] is List)
@@ -90,13 +96,13 @@ class _RelayHallPageState extends State<RelayHallPage> {
 
   Widget _card(Map m) {
     final players = (m['players'] is List) ? m['players'] as List : const [];
-    final turn = (m['turn'] is num) ? (m['turn'] as num).toInt() : 0;
     final limit = (m['per_limit'] is num) ? (m['per_limit'] as num).toInt() : 1;
-    final total = players.length * limit;
-    final done = '${m['status']}' == 'done' || turn >= total;
-    final who = players.isEmpty
-        ? '—'
-        : '${players[turn < players.length ? turn : turn % players.length]}';
+    final done = '${m['status']}' == 'done';
+    final me = SessionScope.of(context).name ?? '';
+    final prog = (m['progress'] is Map) ? m['progress'] as Map : {};
+    final mine = prog[me];
+    final used = (mine is Map && mine['used'] is num)
+        ? (mine['used'] as num).toInt() : 0;
 
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
@@ -128,7 +134,11 @@ class _RelayHallPageState extends State<RelayHallPage> {
                     color: Color(0x99000000))),
             const SizedBox(height: 4),
           ],
-          Text(done ? '已完成' : '轮到：$who',
+          Text(done
+                  ? '已完成'
+                  : (players.contains(me)
+                      ? '我的进度：$used/$limit 笔'
+                      : '你不在名单里'),
               style: TextStyle(fontSize: 12,
                   color: done ? const Color(0xFF2E7D4F)
                               : Colors.black.withOpacity(.5))),
@@ -148,7 +158,9 @@ class _RelayHallPageState extends State<RelayHallPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     textStyle: const TextStyle(fontSize: 12.5)),
                 onPressed: done ? null : () => _join(m),
-                child: Text(done ? '已结束' : '接一笔'),
+                child: Text(done
+                    ? '已结束'
+                    : (used >= limit ? '已画满' : '画一笔')),
               ),
             ),
           ]),
