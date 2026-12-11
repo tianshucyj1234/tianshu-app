@@ -143,7 +143,7 @@ class _SearchPageState extends State<SearchPage> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _run(),
               decoration: InputDecoration(
-                hintText: '搜帖子、用户',
+                hintText: '搜帖子、用户（数字=按编号）',
                 isDense: true,
                 fillColor: Colors.white,
                 prefixIcon: const Icon(Icons.search, size: 18),
