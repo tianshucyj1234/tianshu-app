@@ -253,12 +253,15 @@ class _DrawPageState extends State<DrawPage> {
 
   /// 从取色板坐标算出颜色（横向色相，纵向明度）
   Color _colorAt(Offset p, Size size) {
-    final h = (p.dx / size.width).clamp(0.0, 0.999) * 360.0;
+    final h = (p.dx / size.width).clamp(0.0, 1.0) * 360.0;
     final t = (p.dy / size.height).clamp(0.0, 1.0);
-    // 上半：饱和度 1 → 0.35；明度 0.98 → 0.55
-    final sat = 1.0 - t * 0.65;
-    final val = 0.98 - t * 0.42;
-    return HSVColor.fromAHSV(1, h, sat, val).toColor();
+    // 与视觉一致：上端 高明度低饱和 → 下端 低明度
+    final val = 1.0 - t * 0.92;              // 1.00 → 0.08
+    final sat = (t < 0.18)
+        ? t / 0.18                       // 顶部白 → 纯色
+        : 1.0;                           // 其余保持高饱和
+    return HSVColor.fromAHSV(1, h, sat.clamp(0.0, 1.0),
+        val.clamp(0.06, 1.0)).toColor();
   }
 
   String _hex(Color c) {
@@ -637,35 +640,43 @@ class _StrokePainter extends CustomPainter {
   bool shouldRepaint(_StrokePainter old) => true;
 }
 
-
-/// 全域取色板：横向 360 色相，纵向明度/饱和度渐变（相当于 108+ 色）
+/// 全域取色板：横向连续色相 + 纵向明度，无分段色带
 class _HueFieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    const steps = 108;
-    final w = size.width / steps;
-    for (var i = 0; i < steps; i++) {
-      final h = i / steps * 360.0;
-      final top = HSVColor.fromAHSV(1, h, 1.0, 0.98).toColor();
-      final bottom = HSVColor.fromAHSV(1, h, 0.35, 0.56).toColor();
-      final rect = Rect.fromLTWH(i * w, 0, w + 0.6, size.height);
-      canvas.drawRect(rect, Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [top, bottom],
-        ).createShader(rect));
-    }
-    // 顶部白色渐变，做出高光层
+    final rect = Offset.zero & size;
+
+    // ① 横向连续彩虹（7 个色相锚点，平滑插值，没有 108 段切块）
     canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height * 0.35),
+      rect,
       Paint()
-        ..shader = LinearGradient(
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00),
+            Color(0xFF00FFFF), Color(0xFF0000FF), Color(0xFFFF00FF),
+            Color(0xFFFF0000),
+          ],
+          stops: [0.0, .167, .333, .5, .667, .833, 1.0],
+        ).createShader(rect),
+    );
+
+    // ② 纵向：上白（低饱和高明度）→ 下黑（低明度）
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.white.withOpacity(.55), Colors.white.withOpacity(0)],
-        ).createShader(
-            Rect.fromLTWH(0, 0, size.width, size.height * 0.35)),
+          colors: [
+            Color(0x00FFFFFF),
+            Color(0x66FFFFFF),
+            Color(0xAA000000),
+            Color(0xEE000000),
+          ],
+          stops: [0.0, 0.18, 0.62, 1.0],
+        ).createShader(rect),
     );
   }
 
