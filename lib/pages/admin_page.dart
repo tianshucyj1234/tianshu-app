@@ -210,6 +210,7 @@ class _AdminPageState extends State<AdminPage>
             _quick('发起活动', Icons.event_available_outlined, _addEvent),
             _quick('邀请码', Icons.vpn_key_outlined, _invitePanel),
             _quick('活动评奖', Icons.emoji_events_outlined, _awardPanel),
+            _quick('接力审核', Icons.gesture, _relayReviewPanel),
             _quick('刷新全部', Icons.refresh, _load),
           ]),
         ]),
@@ -241,6 +242,70 @@ class _AdminPageState extends State<AdminPage>
         ]),
       ),
     ]);
+  }
+
+  Future<void> _relayReviewPanel() async {
+    List items = const [];
+    try {
+      final j = await ApiClient.get('/api/relay/pending', headers: _h);
+      if (j is List) items = j;
+    } catch (_) {}
+    if (!mounted) return;
+    if (items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('没有待审核的接力主题')));
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Text('待审核的接力主题',
+                style: TextStyle(fontSize: 15,
+                    fontWeight: FontWeight.w600)),
+          ),
+          ...items.map((e) {
+            final m = e as Map;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                title: Text('${m['title']}'),
+                subtitle: Text(
+                    '发起人 ${m['owner'] ?? '匿名'} · 每人 ${m['per_limit']} 笔'
+                    ' · 奖励 ${m['reward'] ?? 0} 积分',
+                    style: const TextStyle(fontSize: 11)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton(
+                    onPressed: () async {
+                      await ApiClient.post(
+                          '/api/relay/${m['id']}/review',
+                          {'action': 'reject'}, headers: _h);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      _relayReviewPanel();
+                    },
+                    child: const Text('驳回', style: TextStyle(fontSize: 12)),
+                  ),
+                  FilledButton(
+                    onPressed: () async {
+                      await ApiClient.post(
+                          '/api/relay/${m['id']}/review',
+                          {'action': 'approve'}, headers: _h);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      _relayReviewPanel();
+                    },
+                    child: const Text('通过', style: TextStyle(fontSize: 12)),
+                  ),
+                ]),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
   }
 
   Future<void> _awardPanel() async {
