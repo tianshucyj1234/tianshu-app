@@ -5,6 +5,8 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'upload_page.dart';
+import 'media_viewer_page.dart';
+import '../widgets/video_cover.dart';
 
 class MediaPage extends StatefulWidget {
   const MediaPage({super.key});
@@ -96,7 +98,13 @@ class _MediaPageState extends State<MediaPage> {
                         itemBuilder: (c, i) {
                           final m = shown[i] as Map;
                           final isVideo = '${m['kind']}' == 'video';
-                          return Card(
+                          final url = '${m['url'] ?? m['path'] ?? ''}';
+                          return GestureDetector(
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => MediaViewerPage(
+                                        url: url, isVideo: isVideo))),
+                            child: Card(
                             clipBehavior: Clip.antiAlias,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,10 +115,7 @@ class _MediaPageState extends State<MediaPage> {
                                     color: const Color(0xFFDCE7E7),
                                     alignment: Alignment.center,
                                     child: isVideo
-                                        ? const Icon(
-                                            Icons.play_circle_outline,
-                                            size: 28,
-                                            color: Color(0x44000000))
+                                        ? VideoCover(url: url)
                                         : Image.network(
                                             ApiClient.mediaUrl(
                                                 '${m['url'] ?? m['path'] ?? ''}'),
@@ -132,6 +137,7 @@ class _MediaPageState extends State<MediaPage> {
                                 ),
                               ],
                             ),
+                          ),
                           );
                         },
                       ),
