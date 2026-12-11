@@ -272,6 +272,7 @@ class _AdminPageState extends State<AdminPage>
     final d = TextEditingController();
     final p = TextEditingController(text: '线上');
     final cap = TextEditingController(text: '0');
+    final reward = TextEditingController(text: '0');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -290,6 +291,10 @@ class _AdminPageState extends State<AdminPage>
             TextField(controller: cap, keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                     hintText: '人数上限（0 = 不限）')),
+            const SizedBox(height: 10),
+            TextField(controller: reward, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                    hintText: '奖励积分（绘画活动用）')),
           ]),
         ),
         actions: [
@@ -309,6 +314,7 @@ class _AdminPageState extends State<AdminPage>
               'start_ts': 0,
               'end_ts': 0,
               'cap': int.tryParse(cap.text.trim()) ?? 0,
+              'reward': int.tryParse(reward.text.trim()) ?? 0,
             }, headers: _h),
         '活动已发布');
   }
