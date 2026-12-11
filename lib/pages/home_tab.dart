@@ -301,10 +301,19 @@ class _HomeTabState extends State<HomeTab>
   }
 
   // ── 今日热议 ──
+  void _openHot(Map m) {
+    final p = Post.fromJson(Map<String, dynamic>.from(m));
+    Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => PostPage(post: p)));
+  }
+
   Widget _hotCard() {
     if (_hot.isEmpty) return const SizedBox.shrink();
     final first = _hot.first as Map;
-    return Padding(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openHot(first),
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpace.page, 10, AppSpace.page, 4),
       child: Container(
@@ -347,6 +356,7 @@ class _HomeTabState extends State<HomeTab>
                     color: Colors.white.withOpacity(.72))),
           ],
         ),
+      ),
       ),
     );
   }
