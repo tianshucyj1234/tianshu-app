@@ -1,6 +1,7 @@
 /// 好友申请与列表
 import 'package:flutter/material.dart';
 import '../core/api.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/post_card.dart';
 import 'user_page.dart';
@@ -70,7 +71,9 @@ class _FriendsPageState extends State<FriendsPage> {
     final name = c.text.trim();
     if (name.isEmpty) return;
     try {
-      await ApiClient.post('/api/friends/request', {'name': name});
+      final me = SessionScope.of(context).name ?? '';
+      await ApiClient.post('/api/friends/request',
+          {'from_user': me, 'to_user': name});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('已向 $name 发送申请')));
