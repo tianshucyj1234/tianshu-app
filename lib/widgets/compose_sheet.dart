@@ -184,7 +184,9 @@ class _ComposeSheetState extends State<ComposeSheet> {
                 itemBuilder: (c, i) => ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.network(_preview[i],
-                      width: 72, height: 72, fit: BoxFit.cover),
+                      width: 72, height: 72, fit: BoxFit.cover,
+                      errorBuilder: (c, e, st) => const Icon(
+                          Icons.broken_image_outlined, size: 20)),
                 ),
               ),
             ),
