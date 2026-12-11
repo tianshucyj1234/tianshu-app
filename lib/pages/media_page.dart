@@ -39,9 +39,26 @@ class _MediaPageState extends State<MediaPage> {
     }
   }
 
+  String _kindOf(Map m) {
+    final k = '${m['kind'] ?? ''}';
+    if (k == 'image' || k == 'video') return k;
+    final t = '${m['type'] ?? ''}'.toLowerCase();
+    if (t.startsWith('image')) return 'image';
+    if (t.startsWith('video')) return 'video';
+    final n = '${m['name'] ?? m['url'] ?? m['path'] ?? ''}'.toLowerCase();
+    for (final e in ['.mp4', '.mov', '.webm', '.mkv', '.avi']) {
+      if (n.endsWith(e)) return 'video';
+    }
+    for (final e in ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']) {
+      if (n.endsWith(e)) return 'image';
+    }
+    return 'other';
+  }
+
   List get _shown {
     if (_filter == 'all') return _items;
-    return _items.where((m) => '${(m as Map)['kind']}' == _filter).toList();
+    return _items
+        .where((m) => _kindOf(m as Map) == _filter).toList();
   }
 
   @override
@@ -98,7 +115,7 @@ class _MediaPageState extends State<MediaPage> {
                         itemCount: shown.length,
                         itemBuilder: (c, i) {
                           final m = shown[i] as Map;
-                          final isVideo = '${m['kind']}' == 'video';
+                          final isVideo = _kindOf(m) == 'video';
                           final url = '${m['url'] ?? m['path'] ?? ''}';
                           return GestureDetector(
                             onTap: () => Navigator.of(context).push(
