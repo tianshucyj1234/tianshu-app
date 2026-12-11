@@ -1,4 +1,5 @@
 /// 会话列表（含搜索与加好友入口）
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/session.dart';
@@ -28,19 +29,33 @@ class _MessagesTabState extends State<MessagesTab>
   String? _err;
   final _q = TextEditingController();
   String _kw = '';
+  Timer? _autoTimer;
   int _mentionUnread = 0;
 
   @override
   bool get wantKeepAlive => true;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+    // 每 12 秒自动刷新会话列表：别人新建的会话也能出现
+    _autoTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (mounted) _load(silent: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void dispose() { _q.dispose(); super.dispose(); }
 
-  Future<void> _load() async {
-    setState(() { _loading = true; _err = null; });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() { _loading = true; _err = null; });
     try {
       final me = SessionScope.of(context).name ?? '';
       final j = await ApiClient.get(
