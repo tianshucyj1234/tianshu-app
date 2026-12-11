@@ -28,8 +28,10 @@ class _MarketPageState extends State<MarketPage> {
     setState(() { _loading = true; _err = null; });
     try {
       final q = _q.text.trim();
-      final j = await ApiClient.get(
-          '/api/plugins/market${q.isEmpty ? '' : '?q=${Uri.encodeComponent(q)}'}');
+      final path = q.isEmpty
+          ? '/api/plugins/market'
+          : '/api/plugins/market?q=${Uri.encodeComponent(q)}';
+      final j = await ApiClient.get(path);
       setState(() { _items = (j is List) ? j : const []; _loading = false; });
     } on ApiException catch (e) {
       setState(() { _err = e.message; _loading = false; });
