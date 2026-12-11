@@ -41,6 +41,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const CreatorPage())),
