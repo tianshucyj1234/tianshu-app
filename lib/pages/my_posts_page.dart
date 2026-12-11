@@ -48,6 +48,7 @@ class _MyListPageState extends State<MyListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(widget.favorites ? '我的收藏' : '我的帖子'),
         actions: [IconButton(onPressed: _load,
