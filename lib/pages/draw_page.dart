@@ -1,5 +1,7 @@
 /// 手绘画板：高精度笔迹 + 多画笔 + 橡皮 + 纸纹 + 侧边工具栏 + 导出
+import 'dart:convert';
 import 'dart:io';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -206,6 +208,18 @@ class _DrawPageState extends State<DrawPage> {
           return;
         }
       }
+
+      // 写入本地作品存档
+      try {
+        final sp = await SharedPreferences.getInstance();
+        final raw = sp.getString('my_works');
+        final list = (raw == null || raw.isEmpty)
+            ? <dynamic>[]
+            : (jsonDecode(raw) as List);
+        list.insert(0, {'url': url,
+            'ts': DateTime.now().millisecondsSinceEpoch});
+        await sp.setString('my_works', jsonEncode(list.take(60).toList()));
+      } catch (_) {}
 
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('已保存到媒体：$url'),
