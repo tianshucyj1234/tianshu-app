@@ -34,6 +34,7 @@ class _NoticesPageState extends State<NoticesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('公告'), actions: [
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh, size: 20)),
       ]),
