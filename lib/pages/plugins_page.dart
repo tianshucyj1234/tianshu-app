@@ -44,6 +44,7 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('插件'), actions: [
         TextButton.icon(
           onPressed: () => Navigator.of(context).push(
